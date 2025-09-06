@@ -102,6 +102,7 @@ class License(Base):
     __tablename__ = "licenses"
     
     id = Column(Integer, primary_key=True, index=True)
+    license_number = Column(String, unique=True, index=True)  # Número da licença
     process_number = Column(String, unique=True, index=True)  # Número do processo
     process_id = Column(Integer, ForeignKey("processes.id"))  # Link com tabela de processos
     client_name = Column(String, index=True)  # Nome do cliente

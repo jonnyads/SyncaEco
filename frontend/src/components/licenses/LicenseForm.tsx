@@ -37,6 +37,7 @@ const LicenseForm: React.FC<LicenseFormProps> = ({
       loadProcesses();
       if (license) {
         setFormData({
+          license_number: license.license_number || '',
           process_number: license.process_number || '',
           process_id: license.process_id || 0,
           client_name: license.client_name || '',
@@ -65,6 +66,7 @@ const LicenseForm: React.FC<LicenseFormProps> = ({
 
   const resetForm = () => {
     setFormData({
+      license_number: '',
       process_number: '',
       process_id: 0,
       client_name: '',
@@ -127,6 +129,10 @@ const LicenseForm: React.FC<LicenseFormProps> = ({
 
   const validateForm = (): boolean => {
     const newErrors: Record<string, string> = {};
+
+    if (!formData.license_number.trim()) {
+      newErrors.license_number = 'Número da licença é obrigatório';
+    }
 
     if (!formData.process_number.trim()) {
       newErrors.process_number = 'Número do processo é obrigatório';
@@ -239,6 +245,25 @@ const LicenseForm: React.FC<LicenseFormProps> = ({
         <form onSubmit={handleSubmit} className="space-y-6">
           {/* Informações Básicas */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Número da Licença *
+              </label>
+              <input
+                type="text"
+                name="license_number"
+                value={formData.license_number}
+                onChange={handleInputChange}
+                className={`w-full px-3 py-2 border rounded-md ${
+                  errors.license_number ? 'border-red-500' : 'border-gray-300'
+                }`}
+                placeholder="Ex: LIC-2024-001"
+              />
+              {errors.license_number && (
+                <p className="text-red-500 text-sm mt-1">{errors.license_number}</p>
+              )}
+            </div>
+
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">
                 Número do Processo *

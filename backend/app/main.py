@@ -30,7 +30,8 @@ def get_licenses():
     return [
         {
             "id": 1,
-            "process_number": "LIC-2024-001",
+            "license_number": "LIC-2024-001",
+            "process_number": "PROC-2024-001",
             "process_id": 1,
             "client_name": "Empresa ABC Ltda",
             "client_document": "12.345.678/0001-90",
@@ -46,7 +47,8 @@ def get_licenses():
         },
         {
             "id": 2,
-            "process_number": "LIC-2024-002",
+            "license_number": "LIC-2024-002",
+            "process_number": "PROC-2024-002",
             "process_id": 2,
             "client_name": "João Silva",
             "client_document": "123.456.789-00",

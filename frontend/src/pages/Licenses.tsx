@@ -109,6 +109,7 @@ const Licenses: React.FC = () => {
   // Filtrar licenças
   const filteredLicenses = licenses.filter(license => {
     const matchesSearch = 
+      license.license_number.toLowerCase().includes(searchTerm.toLowerCase()) ||
       license.process_number.toLowerCase().includes(searchTerm.toLowerCase()) ||
       license.client_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
       license.municipality.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -154,7 +155,7 @@ const Licenses: React.FC = () => {
               type="text"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder="Buscar por número, cliente, município ou documento..."
+              placeholder="Buscar por número da licença, processo, cliente, município ou documento..."
               className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
             />
           </div>
@@ -200,6 +201,9 @@ const Licenses: React.FC = () => {
               <thead className="bg-gray-50">
                 <tr>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Número da Licença
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                     Número do Processo
                   </th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
@@ -228,6 +232,11 @@ const Licenses: React.FC = () => {
               <tbody className="bg-white divide-y divide-gray-200">
                 {filteredLicenses.map((license) => (
                   <tr key={license.id} className="hover:bg-gray-50">
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <div className="text-sm font-medium text-gray-900">
+                        {license.license_number}
+                      </div>
+                    </td>
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div className="text-sm font-medium text-gray-900">
                         {license.process_number}

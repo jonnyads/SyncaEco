@@ -175,6 +175,7 @@ class LicenseCondition(LicenseConditionBase):
 
 # License Schemas
 class LicenseBase(BaseModel):
+    license_number: str
     process_number: str
     process_id: int
     client_name: str
@@ -189,6 +190,7 @@ class LicenseCreate(LicenseBase):
     conditions: List[LicenseConditionCreate] = []
 
 class LicenseUpdate(BaseModel):
+    license_number: Optional[str] = None
     process_number: Optional[str] = None
     process_id: Optional[int] = None
     client_name: Optional[str] = None

@@ -128,6 +128,7 @@ export interface LicenseCondition {
 
 export interface License {
   id?: number;
+  license_number: string;
   process_number: string;
   process_id: number;
   client_name: string;
@@ -153,6 +154,7 @@ export interface LicenseWithProcess extends License {
 }
 
 export interface LicenseCreate {
+  license_number: string;
   process_number: string;
   process_id: number;
   client_name: string;
@@ -172,6 +174,7 @@ export interface LicenseConditionCreate {
 }
 
 export interface LicenseUpdate {
+  license_number?: string;
   process_number?: string;
   process_id?: number;
   client_name?: string;
@@ -190,6 +193,7 @@ export interface LicenseConditionUpdate {
 }
 
 export interface LicenseFormData {
+  license_number: string;
   process_number: string;
   process_id: number;
   client_name: string;
