@@ -114,3 +114,96 @@ export interface ProcessForm {
   due_date: string;
   location_id: number;
 }
+
+// Tipos para Licenças
+export interface LicenseCondition {
+  id?: number;
+  license_id?: number;
+  description: string;
+  deadline: string;
+  status: 'pending' | 'completed' | 'expired';
+  created_at?: string;
+  updated_at?: string;
+}
+
+export interface License {
+  id?: number;
+  process_number: string;
+  process_id: number;
+  client_name: string;
+  client_document: string;
+  municipality: string;
+  utm_x: number;
+  utm_y: number;
+  emission_date: string;
+  validity_date: string;
+  created_by_id?: number;
+  created_at?: string;
+  updated_at?: string;
+  conditions?: LicenseCondition[];
+}
+
+export interface LicenseWithProcess extends License {
+  process?: {
+    id: number;
+    title: string;
+    description: string;
+    status: string;
+  };
+}
+
+export interface LicenseCreate {
+  process_number: string;
+  process_id: number;
+  client_name: string;
+  client_document: string;
+  municipality: string;
+  utm_x: number;
+  utm_y: number;
+  emission_date: string;
+  validity_date: string;
+  conditions: LicenseConditionCreate[];
+}
+
+export interface LicenseConditionCreate {
+  description: string;
+  deadline: string;
+  status?: 'pending' | 'completed' | 'expired';
+}
+
+export interface LicenseUpdate {
+  process_number?: string;
+  process_id?: number;
+  client_name?: string;
+  client_document?: string;
+  municipality?: string;
+  utm_x?: number;
+  utm_y?: number;
+  emission_date?: string;
+  validity_date?: string;
+}
+
+export interface LicenseConditionUpdate {
+  description?: string;
+  deadline?: string;
+  status?: 'pending' | 'completed' | 'expired';
+}
+
+export interface LicenseFormData {
+  process_number: string;
+  process_id: number;
+  client_name: string;
+  client_document: string;
+  municipality: string;
+  utm_x: string;
+  utm_y: string;
+  emission_date: string;
+  validity_date: string;
+  conditions: LicenseConditionFormData[];
+}
+
+export interface LicenseConditionFormData {
+  description: string;
+  deadline: string;
+  status: 'pending' | 'completed' | 'expired';
+}

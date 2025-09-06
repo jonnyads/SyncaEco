@@ -306,3 +306,5 @@ export const settingsService = {
     };
   },
 }
+
+export { api };

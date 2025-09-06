@@ -97,3 +97,39 @@ class EnvironmentalMetric(Base):
     
     # Relationships
     location = relationship("Location")
+
+class License(Base):
+    __tablename__ = "licenses"
+    
+    id = Column(Integer, primary_key=True, index=True)
+    process_number = Column(String, unique=True, index=True)  # Número do processo
+    process_id = Column(Integer, ForeignKey("processes.id"))  # Link com tabela de processos
+    client_name = Column(String, index=True)  # Nome do cliente
+    client_document = Column(String, index=True)  # CPF/CNPJ do cliente
+    municipality = Column(String)  # Município
+    utm_x = Column(Float)  # Coordenada UTM X
+    utm_y = Column(Float)  # Coordenada UTM Y
+    emission_date = Column(DateTime)  # Data de emissão
+    validity_date = Column(DateTime)  # Data de validade
+    created_by_id = Column(Integer, ForeignKey("users.id"))
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), onupdate=func.now())
+    
+    # Relationships
+    process = relationship("Process")
+    created_by = relationship("User")
+    conditions = relationship("LicenseCondition", back_populates="license", cascade="all, delete-orphan")
+
+class LicenseCondition(Base):
+    __tablename__ = "license_conditions"
+    
+    id = Column(Integer, primary_key=True, index=True)
+    license_id = Column(Integer, ForeignKey("licenses.id"))
+    description = Column(Text)  # Descrição da condicionante
+    deadline = Column(DateTime)  # Prazo para cumprimento
+    status = Column(String, default="pending")  # pending, completed, expired
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), onupdate=func.now())
+    
+    # Relationships
+    license = relationship("License", back_populates="conditions")

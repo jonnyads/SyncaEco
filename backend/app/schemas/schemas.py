@@ -149,3 +149,65 @@ class DashboardData(BaseModel):
     metrics: DashboardMetrics
     recent_processes: List[Process]
     recent_alerts: List[Alert]
+
+# License Condition Schemas
+class LicenseConditionBase(BaseModel):
+    description: str
+    deadline: datetime
+    status: str = "pending"
+
+class LicenseConditionCreate(LicenseConditionBase):
+    pass
+
+class LicenseConditionUpdate(BaseModel):
+    description: Optional[str] = None
+    deadline: Optional[datetime] = None
+    status: Optional[str] = None
+
+class LicenseCondition(LicenseConditionBase):
+    id: int
+    license_id: int
+    created_at: datetime
+    updated_at: Optional[datetime] = None
+
+    class Config:
+        from_attributes = True
+
+# License Schemas
+class LicenseBase(BaseModel):
+    process_number: str
+    process_id: int
+    client_name: str
+    client_document: str
+    municipality: str
+    utm_x: float
+    utm_y: float
+    emission_date: datetime
+    validity_date: datetime
+
+class LicenseCreate(LicenseBase):
+    conditions: List[LicenseConditionCreate] = []
+
+class LicenseUpdate(BaseModel):
+    process_number: Optional[str] = None
+    process_id: Optional[int] = None
+    client_name: Optional[str] = None
+    client_document: Optional[str] = None
+    municipality: Optional[str] = None
+    utm_x: Optional[float] = None
+    utm_y: Optional[float] = None
+    emission_date: Optional[datetime] = None
+    validity_date: Optional[datetime] = None
+
+class License(LicenseBase):
+    id: int
+    created_by_id: int
+    created_at: datetime
+    updated_at: Optional[datetime] = None
+    conditions: List[LicenseCondition] = []
+
+    class Config:
+        from_attributes = True
+
+class LicenseWithProcess(License):
+    process: Optional[Process] = None

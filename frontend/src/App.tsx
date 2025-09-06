@@ -13,6 +13,7 @@ import Alerts from './pages/Alerts'
 import Settings from './pages/Settings'
 import Clients from './pages/Clients'
 import Technicians from './pages/Technicians'
+import Licenses from './pages/Licenses'
 
 function App() {
   const { user, isLoading } = useAuth()
@@ -52,6 +53,7 @@ function App() {
         <Route path="/settings" element={<Settings />} />
         <Route path="/clients" element={<Clients />} />
         <Route path="/technicians" element={<Technicians />} />
+        <Route path="/licenses" element={<Licenses />} />
       </Routes>
     </Layout>
   )

@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.core.config import settings
-from app.routes import auth, dashboard, processes, monitoring, water_resources, flora_fauna, team, locations, alerts, settings as settings_routes
+from app.routes import auth, dashboard, processes, monitoring, water_resources, flora_fauna, team, locations, alerts, settings as settings_routes, licenses
 
 app = FastAPI(
     title="EcoManager API",
@@ -22,6 +22,7 @@ app.include_router(team.router, prefix="/api/team", tags=["Equipe"])
 app.include_router(locations.router, prefix="/api/locations", tags=["Localizações"])
 app.include_router(alerts.router, prefix="/api/alerts", tags=["Alertas"])
 app.include_router(settings_routes.router, prefix="/api/settings", tags=["Configurações"])
+app.include_router(licenses.router, prefix="/api/licenses", tags=["Licenças"])
 
 @app.get("/")
 async def root():

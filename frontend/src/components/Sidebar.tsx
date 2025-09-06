@@ -10,7 +10,8 @@ import {
   Settings,
   LayoutDashboard,
   UserCircle,
-  Award
+  Award,
+  FileText
 } from 'lucide-react'
 
 const navigation = [
@@ -19,6 +20,7 @@ const navigation = [
     items: [
       { name: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
       { name: 'Processos', href: '/processes', icon: BarChart3 },
+      { name: 'Licenças', href: '/licenses', icon: FileText },
       { name: 'Monitoramento', href: '/monitoring', icon: Gauge },
       { name: 'Recursos Hídricos', href: '/water-resources', icon: Droplets },
       { name: 'Flora & Fauna', href: '/flora-fauna', icon: Leaf },
