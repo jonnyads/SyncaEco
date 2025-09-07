@@ -1,7 +1,7 @@
 from pydantic import BaseModel
 from typing import Optional, List
 from datetime import datetime
-from app.models.models import UserRole, ProcessStatus, AlertType
+from app.models.models import UserRole, ProcessStatus, AlertType, EnterpriseType
 
 # User Schemas
 class UserBase(BaseModel):
@@ -213,3 +213,76 @@ class License(LicenseBase):
 
 class LicenseWithProcess(License):
     process: Optional[Process] = None
+
+# Client Schemas
+class ClientBase(BaseModel):
+    name: str
+    document: str  # CPF/CNPJ
+    email: str
+    phone: str
+    address: str
+    city: str
+    state: str
+    zip_code: str
+    contact_person: str
+    contact_phone: str
+    contact_email: str
+    notes: str
+
+class ClientCreate(ClientBase):
+    pass
+
+class ClientUpdate(BaseModel):
+    name: Optional[str] = None
+    document: Optional[str] = None
+    email: Optional[str] = None
+    phone: Optional[str] = None
+    address: Optional[str] = None
+    city: Optional[str] = None
+    state: Optional[str] = None
+    zip_code: Optional[str] = None
+    contact_person: Optional[str] = None
+    contact_phone: Optional[str] = None
+    contact_email: Optional[str] = None
+    notes: Optional[str] = None
+
+class Client(ClientBase):
+    id: int
+    created_at: datetime
+    updated_at: Optional[datetime] = None
+
+    class Config:
+        from_attributes = True
+
+# Enterprise Schemas
+class EnterpriseBase(BaseModel):
+    client_id: int
+    enterprise_type: EnterpriseType
+    address: str
+    utm_x: float
+    utm_y: float
+    activity_description: str
+    licensing_quantity: Optional[float] = None  # Novo campo
+    licensing_unit: Optional[str] = None  # Novo campo
+
+class EnterpriseCreate(EnterpriseBase):
+    pass
+
+class EnterpriseUpdate(BaseModel):
+    client_id: Optional[int] = None
+    enterprise_type: Optional[EnterpriseType] = None
+    address: Optional[str] = None
+    utm_x: Optional[float] = None
+    utm_y: Optional[float] = None
+    activity_description: Optional[str] = None
+    licensing_quantity: Optional[float] = None  # Novo campo
+    licensing_unit: Optional[str] = None  # Novo campo
+
+class Enterprise(EnterpriseBase):
+    id: int
+    created_at: datetime
+    updated_at: Optional[datetime] = None
+    client: Optional[Client] = None
+
+    class Config:
+        from_attributes = True

@@ -1,128 +1,109 @@
+import { api } from './api';
 import { Client, ClientFormData } from '../types/client';
 
-// Mock de clientes para demonstração
+// Mock de clientes (dados unificados)
 const mockClients: Client[] = [
   {
     id: 1,
     name: 'Empresa ABC Ltda',
     document: '12.345.678/0001-90',
     email: 'contato@empresaabc.com',
-    phone: '(11) 3456-7890',
-    address: 'Av. Paulista, 1000',
+    phone: '(11) 99999-9999',
+    address: 'Rua das Flores, 123',
     city: 'São Paulo',
     state: 'SP',
-    zipCode: '01310-100',
-    contactPerson: 'João Silva',
-    contactPhone: '(11) 98765-4321',
-    contactEmail: 'joao.silva@empresaabc.com',
-    notes: 'Cliente desde 2020',
-    createdAt: '2020-01-15T10:30:00Z'
+    zip_code: '01234-567',
+    contact_person: 'João Silva',
+    contact_phone: '(11) 88888-8888',
+    contact_email: 'joao@empresaabc.com',
+    notes: 'Cliente corporativo',
+    created_at: '2024-01-15T00:00:00Z'
   },
   {
     id: 2,
-    name: 'Maria Souza',
+    name: 'João Silva',
     document: '123.456.789-00',
-    email: 'maria.souza@email.com',
-    phone: '(21) 98765-4321',
-    address: 'Rua das Flores, 123',
+    email: 'joao.silva@email.com',
+    phone: '(21) 77777-7777',
+    address: 'Av. Brasil, 456',
     city: 'Rio de Janeiro',
     state: 'RJ',
-    zipCode: '22000-000',
-    contactPerson: '',
-    contactPhone: '',
-    contactEmail: '',
+    zip_code: '20000-000',
+    contact_person: 'João Silva',
+    contact_phone: '(21) 77777-7777',
+    contact_email: 'joao.silva@email.com',
     notes: 'Cliente pessoa física',
-    createdAt: '2021-03-20T14:45:00Z'
+    created_at: '2024-02-01T00:00:00Z'
   },
   {
     id: 3,
-    name: 'Tech Solutions S.A.',
+    name: 'Fazenda Verde Ltda',
     document: '98.765.432/0001-10',
-    email: 'contato@techsolutions.com',
-    phone: '(31) 3333-4444',
-    address: 'Rua da Tecnologia, 500',
+    email: 'contato@fazendaverde.com',
+    phone: '(31) 66666-6666',
+    address: 'Rodovia BR-040, Km 15',
     city: 'Belo Horizonte',
     state: 'MG',
-    zipCode: '30000-000',
-    contactPerson: 'Ana Oliveira',
-    contactPhone: '(31) 99999-8888',
-    contactEmail: 'ana@techsolutions.com',
-    notes: 'Empresa de tecnologia',
-    createdAt: '2019-11-05T09:15:00Z'
+    zip_code: '30000-000',
+    contact_person: 'Maria Santos',
+    contact_phone: '(31) 55555-5555',
+    contact_email: 'maria@fazendaverde.com',
+    notes: 'Propriedade rural',
+    created_at: '2024-02-15T00:00:00Z'
   }
 ];
 
-// Serviço de clientes
 export const clientService = {
   // Listar todos os clientes
   async getClients(): Promise<Client[]> {
-    // Simular delay de rede
     await new Promise(resolve => setTimeout(resolve, 500));
-    return [...mockClients];
+    return mockClients;
   },
 
-  // Obter cliente por ID
-  async getClientById(id: number): Promise<Client | undefined> {
-    // Simular delay de rede
+  // Buscar um cliente específico
+  async getClient(id: number): Promise<Client> {
     await new Promise(resolve => setTimeout(resolve, 300));
-    return mockClients.find(client => client.id === id);
+    const client = mockClients.find(c => c.id === id);
+    if (!client) {
+      throw new Error('Cliente não encontrado');
+    }
+    return client;
   },
 
   // Criar novo cliente
-  async createClient(clientData: ClientFormData): Promise<Client> {
-    // Simular delay de rede
-    await new Promise(resolve => setTimeout(resolve, 800));
-    
-    // Criar novo cliente com ID gerado
+  async createClient(client: ClientFormData): Promise<Client> {
+    await new Promise(resolve => setTimeout(resolve, 500));
     const newClient: Client = {
-      id: Math.max(0, ...mockClients.map(c => c.id)) + 1,
-      ...clientData,
-      createdAt: new Date().toISOString()
+      id: Math.floor(Math.random() * 1000),
+      ...client,
+      created_at: new Date().toISOString()
     };
-    
-    // Adicionar ao array de clientes mockados
     mockClients.push(newClient);
-    
     return newClient;
   },
 
-  // Atualizar cliente existente
-  async updateClient(id: number, clientData: ClientFormData): Promise<Client> {
-    // Simular delay de rede
-    await new Promise(resolve => setTimeout(resolve, 800));
-    
-    // Encontrar índice do cliente
-    const index = mockClients.findIndex(client => client.id === id);
-    
+  // Atualizar cliente
+  async updateClient(id: number, client: Partial<ClientFormData>): Promise<Client> {
+    await new Promise(resolve => setTimeout(resolve, 500));
+    const index = mockClients.findIndex(c => c.id === id);
     if (index === -1) {
       throw new Error('Cliente não encontrado');
     }
-    
-    // Atualizar cliente
-    const updatedClient: Client = {
+    mockClients[index] = {
       ...mockClients[index],
-      ...clientData,
-      updatedAt: new Date().toISOString()
+      ...client,
+      updated_at: new Date().toISOString()
     };
-    
-    // Substituir no array
-    mockClients[index] = updatedClient;
-    
-    return updatedClient;
+    return mockClients[index];
   },
 
-  // Excluir cliente
+  // Deletar cliente
   async deleteClient(id: number): Promise<void> {
-    // Simular delay de rede
-    await new Promise(resolve => setTimeout(resolve, 600));
-    
-    const index = mockClients.findIndex(client => client.id === id);
-    
+    await new Promise(resolve => setTimeout(resolve, 300));
+    const index = mockClients.findIndex(c => c.id === id);
     if (index === -1) {
       throw new Error('Cliente não encontrado');
     }
-    
-    // Remover do array
     mockClients.splice(index, 1);
   }
 };

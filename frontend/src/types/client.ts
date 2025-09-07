@@ -1,3 +1,4 @@
+// Tipos unificados para Client
 export interface Client {
   id: number;
   name: string;
@@ -7,13 +8,13 @@ export interface Client {
   address: string;
   city: string;
   state: string;
-  zipCode: string;
-  contactPerson: string;
-  contactPhone: string;
-  contactEmail: string;
+  zip_code: string;
+  contact_person: string;
+  contact_phone: string;
+  contact_email: string;
   notes: string;
-  createdAt: string;
-  updatedAt?: string;
+  created_at: string;
+  updated_at?: string;
 }
 
 export interface ClientFormData {
@@ -24,10 +25,10 @@ export interface ClientFormData {
   address: string;
   city: string;
   state: string;
-  zipCode: string;
-  contactPerson: string;
-  contactPhone: string;
-  contactEmail: string;
+  zip_code: string;
+  contact_person: string;
+  contact_phone: string;
+  contact_email: string;
   notes: string;
 }
 
@@ -39,9 +40,9 @@ export const emptyClientForm: ClientFormData = {
   address: '',
   city: '',
   state: '',
-  zipCode: '',
-  contactPerson: '',
-  contactPhone: '',
-  contactEmail: '',
+  zip_code: '',
+  contact_person: '',
+  contact_phone: '',
+  contact_email: '',
   notes: ''
 };

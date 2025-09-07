@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Process, ProcessFormData, emptyProcessForm, priorityOptions, statusOptions, processTypeOptions, clientOptions, responsibleUserOptions } from '../../types/process';
+import { Enterprise } from '../../types/enterprise';
+import { processService } from '../../services/processService';
 import { Save, Trash, Calendar } from 'lucide-react';
 
 interface ProcessFormProps {
@@ -12,6 +14,24 @@ interface ProcessFormProps {
 export default function ProcessForm({ process, onSubmit, onDelete, isSubmitting }: ProcessFormProps) {
   const [formData, setFormData] = useState<ProcessFormData>(emptyProcessForm);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [enterprises, setEnterprises] = useState<Enterprise[]>([]);
+  const [loadingEnterprises, setLoadingEnterprises] = useState(true);
+  
+  // Carregar empreendimentos
+  useEffect(() => {
+    const loadEnterprises = async () => {
+      try {
+        const enterprisesData = await processService.getEnterprises();
+        setEnterprises(enterprisesData);
+      } catch (error) {
+        console.error('Erro ao carregar empreendimentos:', error);
+      } finally {
+        setLoadingEnterprises(false);
+      }
+    };
+
+    loadEnterprises();
+  }, []);
   
   // Preencher formulário quando processo for fornecido (edição)
   useEffect(() => {
@@ -26,13 +46,8 @@ export default function ProcessForm({ process, onSubmit, onDelete, isSubmitting 
         municipality: process.municipality,
         status: process.status || 'Em Andamento',
         responsibleUser: process.responsibleUser || '',
-        dueDate: process.dueDate || '',
-        startDate: process.startDate || '',
-        completionDate: process.completionDate || '',
-        location: process.location || '',
-        budget: process.budget,
-        environmentalImpact: process.environmentalImpact || '',
-        observations: process.observations || ''
+        observations: process.observations || '',
+        enterprise_id: process.enterprise_id
       });
     } else {
       setFormData(emptyProcessForm);
@@ -50,25 +65,40 @@ export default function ProcessForm({ process, onSubmit, onDelete, isSubmitting 
     }
   };
 
-  // Atualizar campo de orçamento (formatação monetária)
-  const handleBudgetChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const value = e.target.value.replace(/\D/g, ''); // Remove caracteres não numéricos
-    const numericValue = value ? parseInt(value) : undefined;
-    setFormData(prev => ({ ...prev, budget: numericValue }));
+  // Atualizar empreendimento e preencher cliente automaticamente
+  const handleEnterpriseChange = async (enterpriseId: number | undefined) => {
+    setFormData(prev => ({ ...prev, enterprise_id: enterpriseId }));
     
-    if (errors.budget) {
-      setErrors(prev => ({ ...prev, budget: '' }));
+    if (enterpriseId) {
+      try {
+        const enterprise = await processService.getEnterprises().then(enterprises => 
+          enterprises.find(e => e.id === enterpriseId)
+        );
+        if (enterprise) {
+          setFormData(prev => ({ 
+            ...prev, 
+            enterprise_id: enterpriseId,
+            client: enterprise.client?.name || '',
+            municipality: enterprise.address.split(', ').pop() || ''
+          }));
+        }
+      } catch (error) {
+        console.error('Erro ao carregar dados do empreendimento:', error);
+      }
+    } else {
+      setFormData(prev => ({ 
+        ...prev, 
+        enterprise_id: undefined,
+        client: '',
+        municipality: ''
+      }));
+    }
+    
+    if (errors.enterprise_id) {
+      setErrors(prev => ({ ...prev, enterprise_id: '' }));
     }
   };
 
-  // Formatar valor monetário para exibição
-  const formatCurrency = (value?: number) => {
-    if (!value) return '';
-    return new Intl.NumberFormat('pt-BR', {
-      style: 'currency',
-      currency: 'BRL'
-    }).format(value);
-  };
   
   // Validar formulário
   const validateForm = (): boolean => {
@@ -93,6 +123,10 @@ export default function ProcessForm({ process, onSubmit, onDelete, isSubmitting 
     
     if (!formData.municipality.trim()) {
       newErrors.municipality = 'Município é obrigatório';
+    }
+    
+    if (!formData.enterprise_id) {
+      newErrors.enterprise_id = 'Empreendimento é obrigatório';
     }
     
     setErrors(newErrors);
@@ -206,25 +240,49 @@ export default function ProcessForm({ process, onSubmit, onDelete, isSubmitting 
           {errors.object && <p className="mt-1 text-xs text-red-500">{errors.object}</p>}
         </div>
         
-        {/* Cliente */}
+        {/* Empreendimento */}
+        <div>
+          <label htmlFor="enterprise_id" className="block text-sm font-medium text-gray-700 mb-1">
+            Empreendimento *
+          </label>
+          <select
+            id="enterprise_id"
+            name="enterprise_id"
+            value={formData.enterprise_id || ''}
+            onChange={(e) => {
+              const value = e.target.value ? Number(e.target.value) : undefined;
+              handleEnterpriseChange(value);
+            }}
+            className={`input-field ${errors.enterprise_id ? 'border-red-500' : ''}`}
+            disabled={loadingEnterprises}
+          >
+            <option value="">
+              {loadingEnterprises ? 'Carregando empreendimentos...' : 'Selecione um empreendimento'}
+            </option>
+            {enterprises.map((enterprise) => (
+              <option key={enterprise.id} value={enterprise.id}>
+                {enterprise.client?.name} - {enterprise.address}
+              </option>
+            ))}
+          </select>
+          {errors.enterprise_id && <p className="mt-1 text-xs text-red-500">{errors.enterprise_id}</p>}
+        </div>
+        
+        {/* Cliente (preenchido automaticamente baseado no empreendimento) */}
         <div>
           <label htmlFor="client" className="block text-sm font-medium text-gray-700 mb-1">
             Cliente
           </label>
-          <select
+          <input
+            type="text"
             id="client"
             name="client"
-            value={formData.client}
+            value={formData.client || ''}
             onChange={handleChange}
-            className="input-field"
-          >
-            <option value="">Selecione...</option>
-            {clientOptions.map(option => (
-              <option key={option} value={option}>
-                {option}
-              </option>
-            ))}
-          </select>
+            className="input-field bg-gray-50"
+            placeholder="Será preenchido automaticamente"
+            readOnly
+          />
         </div>
         
         {/* Município */}
@@ -285,107 +343,6 @@ export default function ProcessForm({ process, onSubmit, onDelete, isSubmitting 
           </select>
         </div>
         
-        {/* Data de Vencimento */}
-        <div>
-          <label htmlFor="dueDate" className="block text-sm font-medium text-gray-700 mb-1">
-            Data de Vencimento
-          </label>
-          <div className="relative">
-            <input
-              type="date"
-              id="dueDate"
-              name="dueDate"
-              value={formData.dueDate}
-              onChange={handleChange}
-              className="input-field"
-            />
-            <Calendar className="absolute right-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
-          </div>
-        </div>
-        
-        {/* Data de Início */}
-        <div>
-          <label htmlFor="startDate" className="block text-sm font-medium text-gray-700 mb-1">
-            Data de Início
-          </label>
-          <div className="relative">
-            <input
-              type="date"
-              id="startDate"
-              name="startDate"
-              value={formData.startDate}
-              onChange={handleChange}
-              className="input-field"
-            />
-            <Calendar className="absolute right-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
-          </div>
-        </div>
-        
-        {/* Data de Conclusão */}
-        <div>
-          <label htmlFor="completionDate" className="block text-sm font-medium text-gray-700 mb-1">
-            Data de Conclusão
-          </label>
-          <div className="relative">
-            <input
-              type="date"
-              id="completionDate"
-              name="completionDate"
-              value={formData.completionDate}
-              onChange={handleChange}
-              className="input-field"
-            />
-            <Calendar className="absolute right-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
-          </div>
-        </div>
-        
-        {/* Localização */}
-        <div>
-          <label htmlFor="location" className="block text-sm font-medium text-gray-700 mb-1">
-            Localização
-          </label>
-          <input
-            type="text"
-            id="location"
-            name="location"
-            value={formData.location}
-            onChange={handleChange}
-            className="input-field"
-            placeholder="Localização do processo"
-          />
-        </div>
-        
-        {/* Orçamento */}
-        <div>
-          <label htmlFor="budget" className="block text-sm font-medium text-gray-700 mb-1">
-            Orçamento (R$)
-          </label>
-          <input
-            type="text"
-            id="budget"
-            name="budget"
-            value={formData.budget ? formatCurrency(formData.budget) : ''}
-            onChange={handleBudgetChange}
-            className="input-field"
-            placeholder="R$ 0,00"
-          />
-        </div>
-        
-        {/* Impacto Ambiental */}
-        <div className="md:col-span-2">
-          <label htmlFor="environmentalImpact" className="block text-sm font-medium text-gray-700 mb-1">
-            Impacto Ambiental
-          </label>
-          <textarea
-            id="environmentalImpact"
-            name="environmentalImpact"
-            value={formData.environmentalImpact}
-            onChange={handleChange}
-            rows={3}
-            className="input-field"
-            placeholder="Descreva o impacto ambiental..."
-          />
-        </div>
         
         {/* Observações */}
         <div className="md:col-span-2">

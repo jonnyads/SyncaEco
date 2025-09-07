@@ -1,0 +1,269 @@
+import React, { useState, useEffect } from 'react';
+import { EnterpriseFormData, EnterpriseType, LicensingUnit, Client, licensingUnitLabels } from '../../types/enterprise';
+import { enterpriseService } from '../../services/enterpriseService';
+
+interface EnterpriseFormProps {
+  enterprise?: EnterpriseFormData;
+  onSubmit: (enterprise: EnterpriseFormData) => void;
+  onCancel: () => void;
+  isLoading?: boolean;
+}
+
+const enterpriseTypeLabels: Record<EnterpriseType, string> = {
+  [EnterpriseType.INDUSTRIAL]: "Industrial",
+  [EnterpriseType.COMMERCIAL]: "Comercial",
+  [EnterpriseType.RESIDENTIAL]: "Residencial",
+  [EnterpriseType.AGRICULTURAL]: "Agrícola",
+  [EnterpriseType.MINING]: "Mineração",
+  [EnterpriseType.INFRASTRUCTURE]: "Infraestrutura",
+  [EnterpriseType.OTHER]: "Outro"
+};
+
+export const EnterpriseForm: React.FC<EnterpriseFormProps> = ({
+  enterprise,
+  onSubmit,
+  onCancel,
+  isLoading = false
+}) => {
+  const [formData, setFormData] = useState<EnterpriseFormData>({
+    client_id: 0,
+    enterprise_type: EnterpriseType.INDUSTRIAL,
+    address: '',
+    utm_x: 0,
+    utm_y: 0,
+    activity_description: '',
+    licensing_quantity: undefined,
+    licensing_unit: undefined
+  });
+
+  const [clients, setClients] = useState<Client[]>([]);
+  const [loadingClients, setLoadingClients] = useState(true);
+
+  useEffect(() => {
+    if (enterprise) {
+      setFormData(enterprise);
+    }
+  }, [enterprise]);
+
+  useEffect(() => {
+    const loadClients = async () => {
+      try {
+        const clientsData = await enterpriseService.getClients();
+        setClients(clientsData);
+      } catch (error) {
+        console.error('Erro ao carregar clientes:', error);
+      } finally {
+        setLoadingClients(false);
+      }
+    };
+
+    loadClients();
+  }, []);
+
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
+    const { name, value } = e.target;
+    setFormData(prev => ({
+      ...prev,
+      [name]: name === 'client_id' || name === 'utm_x' || name === 'utm_y' 
+        ? Number(value) 
+        : value
+    }));
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    onSubmit(formData);
+  };
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        {/* Cliente */}
+        <div>
+          <label htmlFor="client_id" className="block text-sm font-medium text-gray-700 mb-2">
+            Cliente *
+          </label>
+          <select
+            id="client_id"
+            name="client_id"
+            value={formData.client_id}
+            onChange={handleChange}
+            required
+            disabled={loadingClients}
+            className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+          >
+            <option value={0}>
+              {loadingClients ? 'Carregando clientes...' : 'Selecione um cliente'}
+            </option>
+            {clients.map((client) => (
+              <option key={client.id} value={client.id}>
+                {client.name} - {client.document}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        {/* Tipo de Empreendimento */}
+        <div>
+          <label htmlFor="enterprise_type" className="block text-sm font-medium text-gray-700 mb-2">
+            Tipo de Empreendimento *
+          </label>
+          <select
+            id="enterprise_type"
+            name="enterprise_type"
+            value={formData.enterprise_type}
+            onChange={handleChange}
+            required
+            className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+          >
+            {Object.entries(enterpriseTypeLabels).map(([value, label]) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
+
+      {/* Endereço */}
+      <div>
+        <label htmlFor="address" className="block text-sm font-medium text-gray-700 mb-2">
+          Endereço Completo *
+        </label>
+        <input
+          type="text"
+          id="address"
+          name="address"
+          value={formData.address}
+          onChange={handleChange}
+          required
+          className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+          placeholder="Digite o endereço completo do empreendimento"
+        />
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        {/* Coordenada UTM X */}
+        <div>
+          <label htmlFor="utm_x" className="block text-sm font-medium text-gray-700 mb-2">
+            Coordenada UTM X *
+          </label>
+          <input
+            type="number"
+            id="utm_x"
+            name="utm_x"
+            value={formData.utm_x}
+            onChange={handleChange}
+            required
+            step="0.01"
+            className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+            placeholder="Ex: 123456.78"
+          />
+        </div>
+
+        {/* Coordenada UTM Y */}
+        <div>
+          <label htmlFor="utm_y" className="block text-sm font-medium text-gray-700 mb-2">
+            Coordenada UTM Y *
+          </label>
+          <input
+            type="number"
+            id="utm_y"
+            name="utm_y"
+            value={formData.utm_y}
+            onChange={handleChange}
+            required
+            step="0.01"
+            className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+            placeholder="Ex: 9876543.21"
+          />
+        </div>
+      </div>
+
+      {/* Descrição da Atividade */}
+      <div>
+        <label htmlFor="activity_description" className="block text-sm font-medium text-gray-700 mb-2">
+          Descrição da Atividade *
+        </label>
+        <textarea
+          id="activity_description"
+          name="activity_description"
+          value={formData.activity_description}
+          onChange={handleChange}
+          required
+          rows={4}
+          className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+          placeholder="Descreva detalhadamente a atividade desenvolvida no empreendimento"
+        />
+      </div>
+
+      {/* Parâmetros de Licenciamento */}
+      <div className="bg-gray-50 p-4 rounded-lg">
+        <h3 className="text-lg font-medium text-gray-900 mb-4">Parâmetros de Licenciamento</h3>
+        
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {/* Quantidade */}
+          <div>
+            <label htmlFor="licensing_quantity" className="block text-sm font-medium text-gray-700 mb-2">
+              Quantidade
+            </label>
+            <input
+              type="number"
+              id="licensing_quantity"
+              name="licensing_quantity"
+              value={formData.licensing_quantity || ''}
+              onChange={handleChange}
+              step="0.01"
+              className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+              placeholder="Ex: 1000"
+            />
+          </div>
+
+          {/* Unidade */}
+          <div>
+            <label htmlFor="licensing_unit" className="block text-sm font-medium text-gray-700 mb-2">
+              Unidade
+            </label>
+            <select
+              id="licensing_unit"
+              name="licensing_unit"
+              value={formData.licensing_unit || ''}
+              onChange={handleChange}
+              className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+            >
+              <option value="">Selecione uma unidade</option>
+              {Object.entries(licensingUnitLabels).map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+        
+        <p className="mt-2 text-sm text-gray-600">
+          Informe os parâmetros específicos para o licenciamento deste empreendimento (ex: capacidade de produção, área construída, número de funcionários, etc.)
+        </p>
+      </div>
+
+      {/* Botões */}
+      <div className="flex justify-end space-x-3 pt-6 border-t border-gray-200">
+        <button
+          type="button"
+          onClick={onCancel}
+          disabled={isLoading}
+          className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50"
+        >
+          Cancelar
+        </button>
+        <button
+          type="submit"
+          disabled={isLoading}
+          className="px-4 py-2 text-sm font-medium text-white bg-blue-600 border border-transparent rounded-md shadow-sm hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50"
+        >
+          {isLoading ? 'Salvando...' : enterprise ? 'Atualizar' : 'Criar'}
+        </button>
+      </div>
+    </form>
+  );
+};

@@ -146,6 +146,7 @@ export interface License {
   created_at?: string;
   updated_at?: string;
   conditions?: LicenseCondition[];
+  process?: Process; // Relacionamento com processo
 }
 
 export interface LicenseWithProcess extends License {
@@ -214,4 +215,55 @@ export interface LicenseConditionFormData {
   description: string;
   deadline: string;
   status: 'pending' | 'completed' | 'expired';
+}
+
+// Tipos para Empreendimentos
+export interface Enterprise {
+  id: number;
+  client_id: number;
+  enterprise_type: EnterpriseType;
+  address: string;
+  utm_x: number;
+  utm_y: number;
+  activity_description: string;
+  created_at: string;
+  updated_at?: string;
+  client?: Client;
+}
+
+export interface Client {
+  id: number;
+  name: string;
+  document: string; // CPF/CNPJ
+  email: string;
+  phone: string;
+  address: string;
+  city: string;
+  state: string;
+  zip_code: string;
+  contact_person: string;
+  contact_phone: string;
+  contact_email: string;
+  notes: string;
+  created_at: string;
+  updated_at?: string;
+}
+
+export enum EnterpriseType {
+  INDUSTRIAL = "industrial",
+  COMMERCIAL = "commercial",
+  RESIDENTIAL = "residential",
+  AGRICULTURAL = "agricultural",
+  MINING = "mining",
+  INFRASTRUCTURE = "infrastructure",
+  OTHER = "other"
+}
+
+export interface EnterpriseFormData {
+  client_id: number;
+  enterprise_type: EnterpriseType;
+  address: string;
+  utm_x: number;
+  utm_y: number;
+  activity_description: string;
 }

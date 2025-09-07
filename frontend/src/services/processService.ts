@@ -1,6 +1,8 @@
+import { api } from './api';
 import { Process, ProcessFormData } from '../types/process';
+import { enterpriseService } from './enterpriseService';
 
-// Mock de processos para demonstração
+// Mock de processos
 const mockProcesses: Process[] = [
   {
     id: 1,
@@ -8,131 +10,149 @@ const mockProcesses: Process[] = [
     protocolDate: '2024-01-15',
     processType: 'Licenciamento Ambiental',
     priority: 'Alta',
-    object: 'Licenciamento ambiental para implantação de unidade industrial',
+    object: 'Licenciamento ambiental para nova fábrica de produtos químicos',
     client: 'Empresa ABC Ltda',
     municipality: 'São Paulo',
     status: 'Em Andamento',
     responsibleUser: 'Ana Silva',
-    dueDate: '2024-06-15',
-    startDate: '2024-01-20',
-    location: 'Zona Industrial Norte',
-    budget: 150000,
-    environmentalImpact: 'Impacto moderado na qualidade do ar e recursos hídricos',
-    observations: 'Processo prioritário conforme cronograma estabelecido',
-    createdAt: '2024-01-15T10:30:00Z'
+    observations: 'Processo em análise técnica',
+    enterprise_id: 1,
+    createdAt: '2024-01-15T00:00:00Z'
   },
   {
     id: 2,
     processNumber: 'PROC-2024-002',
     protocolDate: '2024-02-01',
-    processType: 'EIA/RIMA',
-    priority: 'Crítica',
-    object: 'Estudo de Impacto Ambiental para projeto de mineração',
-    client: 'Mineração Responsável S.A.',
-    municipality: 'Minas Gerais',
+    processType: 'Licenciamento Ambiental',
+    priority: 'Média',
+    object: 'Licenciamento ambiental para condomínio residencial',
+    client: 'João Silva',
+    municipality: 'Rio de Janeiro',
     status: 'Pendente',
     responsibleUser: 'Carlos Santos',
-    dueDate: '2024-08-01',
-    startDate: '2024-02-10',
-    location: 'Região de Carajás',
-    budget: 500000,
-    environmentalImpact: 'Alto impacto na biodiversidade e recursos hídricos',
-    observations: 'Processo complexo que requer análise detalhada',
-    createdAt: '2024-02-01T14:45:00Z'
+    observations: 'Aguardando documentação complementar',
+    enterprise_id: 2,
+    createdAt: '2024-02-01T00:00:00Z'
   },
   {
     id: 3,
     processNumber: 'PROC-2024-003',
     protocolDate: '2024-02-15',
-    processType: 'CAR',
-    priority: 'Média',
-    object: 'Cadastro Ambiental Rural para propriedade agrícola',
-    client: 'Agropecuária Sustentável',
-    municipality: 'Mato Grosso',
+    processType: 'Licenciamento Ambiental',
+    priority: 'Baixa',
+    object: 'Licenciamento ambiental para atividade agrícola',
+    client: 'Fazenda Verde Ltda',
+    municipality: 'Belo Horizonte',
     status: 'Concluído',
     responsibleUser: 'Maria Oliveira',
-    dueDate: '2024-04-15',
-    startDate: '2024-02-20',
-    completionDate: '2024-04-10',
-    location: 'Fazenda São José',
-    budget: 25000,
-    environmentalImpact: 'Baixo impacto, área já degradada',
-    observations: 'Processo concluído dentro do prazo estabelecido',
-    createdAt: '2024-02-15T09:15:00Z'
+    observations: 'Processo concluído com sucesso',
+    enterprise_id: 3,
+    createdAt: '2024-02-15T00:00:00Z'
   }
 ];
 
-// Serviço de processos
 export const processService = {
   // Listar todos os processos
   async getProcesses(): Promise<Process[]> {
-    // Simular delay de rede
     await new Promise(resolve => setTimeout(resolve, 500));
-    return [...mockProcesses];
+    // Preencher dados do empreendimento para cada processo
+    const processesWithEnterprises = await Promise.all(
+      mockProcesses.map(async (process) => {
+        if (process.enterprise_id) {
+          try {
+            const enterprise = await enterpriseService.getEnterprise(process.enterprise_id);
+            return { ...process, enterprise };
+          } catch {
+            return process;
+          }
+        }
+        return process;
+      })
+    );
+    return processesWithEnterprises;
   },
 
-  // Obter processo por ID
-  async getProcessById(id: number): Promise<Process | undefined> {
-    // Simular delay de rede
+  // Buscar um processo específico
+  async getProcess(id: number): Promise<Process> {
     await new Promise(resolve => setTimeout(resolve, 300));
-    return mockProcesses.find(process => process.id === id);
+    const process = mockProcesses.find(p => p.id === id);
+    if (!process) {
+      throw new Error('Processo não encontrado');
+    }
+    
+    // Preencher dados do empreendimento
+    if (process.enterprise_id) {
+      try {
+        const enterprise = await enterpriseService.getEnterprise(process.enterprise_id);
+        return { ...process, enterprise };
+      } catch {
+        return process;
+      }
+    }
+    return process;
   },
 
   // Criar novo processo
-  async createProcess(processData: ProcessFormData): Promise<Process> {
-    // Simular delay de rede
-    await new Promise(resolve => setTimeout(resolve, 800));
+  async createProcess(process: ProcessFormData): Promise<Process> {
+    await new Promise(resolve => setTimeout(resolve, 500));
     
-    // Criar novo processo com ID gerado
+    let enterprise = undefined;
+    if (process.enterprise_id) {
+      try {
+        enterprise = await enterpriseService.getEnterprise(process.enterprise_id);
+      } catch {
+        // Continua sem o empreendimento se não encontrar
+      }
+    }
+    
     const newProcess: Process = {
-      id: Math.max(0, ...mockProcesses.map(p => p.id)) + 1,
-      ...processData,
-      createdAt: new Date().toISOString()
+      id: Math.floor(Math.random() * 1000),
+      ...process,
+      createdAt: new Date().toISOString(),
+      enterprise
     };
-    
-    // Adicionar ao array de processos mockados
     mockProcesses.push(newProcess);
-    
     return newProcess;
   },
 
-  // Atualizar processo existente
-  async updateProcess(id: number, processData: ProcessFormData): Promise<Process> {
-    // Simular delay de rede
-    await new Promise(resolve => setTimeout(resolve, 800));
-    
-    // Encontrar índice do processo
-    const index = mockProcesses.findIndex(process => process.id === id);
-    
+  // Atualizar processo
+  async updateProcess(id: number, process: Partial<ProcessFormData>): Promise<Process> {
+    await new Promise(resolve => setTimeout(resolve, 500));
+    const index = mockProcesses.findIndex(p => p.id === id);
     if (index === -1) {
       throw new Error('Processo não encontrado');
     }
     
-    // Atualizar processo
-    const updatedProcess: Process = {
+    let enterprise = mockProcesses[index].enterprise;
+    if (process.enterprise_id && process.enterprise_id !== mockProcesses[index].enterprise_id) {
+      try {
+        enterprise = await enterpriseService.getEnterprise(process.enterprise_id);
+      } catch {
+        // Mantém o empreendimento anterior se não encontrar o novo
+      }
+    }
+    
+    mockProcesses[index] = {
       ...mockProcesses[index],
-      ...processData,
-      updatedAt: new Date().toISOString()
+      ...process,
+      updatedAt: new Date().toISOString(),
+      enterprise
     };
-    
-    // Substituir no array
-    mockProcesses[index] = updatedProcess;
-    
-    return updatedProcess;
+    return mockProcesses[index];
   },
 
-  // Excluir processo
+  // Deletar processo
   async deleteProcess(id: number): Promise<void> {
-    // Simular delay de rede
-    await new Promise(resolve => setTimeout(resolve, 600));
-    
-    const index = mockProcesses.findIndex(process => process.id === id);
-    
+    await new Promise(resolve => setTimeout(resolve, 300));
+    const index = mockProcesses.findIndex(p => p.id === id);
     if (index === -1) {
       throw new Error('Processo não encontrado');
     }
-    
-    // Remover do array
     mockProcesses.splice(index, 1);
+  },
+
+  // Listar empreendimentos para seleção
+  async getEnterprises() {
+    return enterpriseService.getEnterprises();
   }
 };

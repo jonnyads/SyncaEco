@@ -24,10 +24,10 @@ export default function ClientForm({ client, onSubmit, onDelete, isSubmitting }:
         address: client.address,
         city: client.city,
         state: client.state,
-        zipCode: client.zipCode,
-        contactPerson: client.contactPerson,
-        contactPhone: client.contactPhone,
-        contactEmail: client.contactEmail,
+        zip_code: client.zip_code,
+        contact_person: client.contact_person,
+        contact_phone: client.contact_phone,
+        contact_email: client.contact_email,
         notes: client.notes
       });
     } else {
@@ -223,14 +223,14 @@ export default function ClientForm({ client, onSubmit, onDelete, isSubmitting }:
         
         {/* CEP */}
         <div>
-          <label htmlFor="zipCode" className="block text-sm font-medium text-gray-700 mb-1">
+          <label htmlFor="zip_code" className="block text-sm font-medium text-gray-700 mb-1">
             CEP
           </label>
           <input
             type="text"
-            id="zipCode"
-            name="zipCode"
-            value={formData.zipCode}
+            id="zip_code"
+            name="zip_code"
+            value={formData.zip_code}
             onChange={handleChange}
             className="input-field"
             placeholder="00000-000"
@@ -244,14 +244,14 @@ export default function ClientForm({ client, onSubmit, onDelete, isSubmitting }:
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {/* Pessoa de Contato */}
           <div>
-            <label htmlFor="contactPerson" className="block text-sm font-medium text-gray-700 mb-1">
+            <label htmlFor="contact_person" className="block text-sm font-medium text-gray-700 mb-1">
               Pessoa de Contato
             </label>
             <input
               type="text"
-              id="contactPerson"
-              name="contactPerson"
-              value={formData.contactPerson}
+              id="contact_person"
+              name="contact_person"
+              value={formData.contact_person}
               onChange={handleChange}
               className="input-field"
               placeholder="Nome do contato"
@@ -260,14 +260,14 @@ export default function ClientForm({ client, onSubmit, onDelete, isSubmitting }:
           
           {/* Telefone de Contato */}
           <div>
-            <label htmlFor="contactPhone" className="block text-sm font-medium text-gray-700 mb-1">
+            <label htmlFor="contact_phone" className="block text-sm font-medium text-gray-700 mb-1">
               Telefone de Contato
             </label>
             <input
               type="tel"
-              id="contactPhone"
-              name="contactPhone"
-              value={formData.contactPhone}
+              id="contact_phone"
+              name="contact_phone"
+              value={formData.contact_phone}
               onChange={handleChange}
               className="input-field"
               placeholder="(00) 00000-0000"
@@ -276,14 +276,14 @@ export default function ClientForm({ client, onSubmit, onDelete, isSubmitting }:
           
           {/* Email de Contato */}
           <div className="md:col-span-2">
-            <label htmlFor="contactEmail" className="block text-sm font-medium text-gray-700 mb-1">
+            <label htmlFor="contact_email" className="block text-sm font-medium text-gray-700 mb-1">
               Email de Contato
             </label>
             <input
               type="email"
-              id="contactEmail"
-              name="contactEmail"
-              value={formData.contactEmail}
+              id="contact_email"
+              name="contact_email"
+              value={formData.contact_email}
               onChange={handleChange}
               className="input-field"
               placeholder="contato@exemplo.com"

@@ -1,3 +1,5 @@
+import { Enterprise } from './enterprise';
+
 export interface Process {
   id: number;
   processNumber: string;
@@ -9,13 +11,9 @@ export interface Process {
   municipality: string;
   status?: 'Em Andamento' | 'Pendente' | 'Concluído' | 'Cancelado' | 'Suspenso';
   responsibleUser?: string;
-  dueDate?: string;
-  startDate?: string;
-  completionDate?: string;
-  location?: string;
-  budget?: number;
-  environmentalImpact?: string;
   observations?: string;
+  enterprise_id?: number;  // Novo campo para integração
+  enterprise?: Enterprise; // Relacionamento com empreendimento
   createdAt: string;
   updatedAt?: string;
 }
@@ -30,13 +28,8 @@ export interface ProcessFormData {
   municipality: string;
   status?: 'Em Andamento' | 'Pendente' | 'Concluído' | 'Cancelado' | 'Suspenso';
   responsibleUser?: string;
-  dueDate?: string;
-  startDate?: string;
-  completionDate?: string;
-  location?: string;
-  budget?: number;
-  environmentalImpact?: string;
   observations?: string;
+  enterprise_id?: number;  // Novo campo para integração
 }
 
 export const emptyProcessForm: ProcessFormData = {
@@ -49,13 +42,8 @@ export const emptyProcessForm: ProcessFormData = {
   municipality: '',
   status: 'Em Andamento',
   responsibleUser: '',
-  dueDate: '',
-  startDate: '',
-  completionDate: '',
-  location: '',
-  budget: undefined,
-  environmentalImpact: '',
-  observations: ''
+  observations: '',
+  enterprise_id: undefined
 };
 
 // Opções para dropdowns

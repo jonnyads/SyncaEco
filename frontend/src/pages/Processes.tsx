@@ -1,10 +1,13 @@
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Plus, Search, Edit, Eye, Trash, AlertCircle, FileText, Calendar, MapPin, DollarSign } from 'lucide-react';
+import { Plus, Search, Edit, Eye, Trash, AlertCircle, FileText, Calendar, MapPin, DollarSign, Award } from 'lucide-react';
 import { processService } from '../services/processService';
+import { licenseService } from '../services/licenseService';
 import { Process, ProcessFormData } from '../types/process';
+import { LicenseFormData } from '../types';
 import Modal from '../components/Modal';
 import ProcessForm from '../components/processes/ProcessForm';
+import LicenseForm from '../components/licenses/LicenseForm';
 
 export default function Processes() {
   const queryClient = useQueryClient();
@@ -14,6 +17,7 @@ export default function Processes() {
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isViewModalOpen, setIsViewModalOpen] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [isLicenseModalOpen, setIsLicenseModalOpen] = useState(false);
   
   // Buscar processos
   const { data: processes = [], isLoading } = useQuery({
@@ -48,6 +52,24 @@ export default function Processes() {
       setIsDeleteModalOpen(false);
     }
   });
+
+  // Gerar licença
+  const generateLicenseMutation = useMutation({
+    mutationFn: async (processId: number) => {
+      // Primeiro, atualizar o status do processo para "Concluído"
+      await processService.updateProcess(processId, { status: 'Concluído' });
+      return processId;
+    },
+    onSuccess: (processId) => {
+      queryClient.invalidateQueries({ queryKey: ['processes'] });
+      // Abrir modal de licença com dados pré-preenchidos
+      const process = processes.find(p => p.id === processId);
+      if (process) {
+        setSelectedProcess(process);
+        setIsLicenseModalOpen(true);
+      }
+    }
+  });
   
   // Filtrar processos pelo termo de busca
   const filteredProcesses = processes.filter(process => 
@@ -75,6 +97,22 @@ export default function Processes() {
     if (selectedProcess) {
       await deleteMutation.mutateAsync(selectedProcess.id);
     }
+  };
+
+  // Gerar licença
+  const handleGenerateLicense = (process: Process) => {
+    if (window.confirm(`Tem certeza que deseja gerar uma licença para o processo ${process.processNumber}? O status será alterado para "Concluído".`)) {
+      generateLicenseMutation.mutate(process.id);
+    }
+  };
+
+  // Sucesso na criação da licença
+  const handleLicenseSuccess = () => {
+    setIsLicenseModalOpen(false);
+    setSelectedProcess(undefined);
+    // Invalidar queries para atualizar dados
+    queryClient.invalidateQueries({ queryKey: ['processes'] });
+    queryClient.invalidateQueries({ queryKey: ['licenses'] });
   };
   
   // Enviar formulário de criação
@@ -248,6 +286,16 @@ export default function Processes() {
                         >
                           <Edit className="w-4 h-4" />
                         </button>
+                        {process.status !== 'Concluído' && (
+                          <button
+                            onClick={() => handleGenerateLicense(process)}
+                            className="text-green-600 hover:text-green-800"
+                            title="Gerar Licença"
+                            disabled={generateLicenseMutation.isPending}
+                          >
+                            <Award className="w-4 h-4" />
+                          </button>
+                        )}
                         <button
                           onClick={() => {
                             setSelectedProcess(process);
@@ -457,6 +505,24 @@ export default function Processes() {
           </div>
         </div>
       </Modal>
+
+      {/* Modal de Licença */}
+      <LicenseForm
+        isOpen={isLicenseModalOpen}
+        onClose={() => {
+          setIsLicenseModalOpen(false);
+          setSelectedProcess(undefined);
+        }}
+        onSuccess={handleLicenseSuccess}
+        license={{
+          process_id: selectedProcess?.id || 0,
+          process_number: selectedProcess?.processNumber || '',
+          client_name: selectedProcess?.client || '',
+          municipality: selectedProcess?.municipality || '',
+          utm_x: selectedProcess?.enterprise?.utm_x || 0,
+          utm_y: selectedProcess?.enterprise?.utm_y || 0
+        }}
+      />
     </div>
   );
 }

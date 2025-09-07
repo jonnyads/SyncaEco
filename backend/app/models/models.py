@@ -48,8 +48,8 @@ class Process(Base):
     description = Column(Text)
     status = Column(Enum(ProcessStatus), default=ProcessStatus.PENDING)
     priority = Column(String)  # alta, media, baixa
-    due_date = Column(DateTime)
     location_id = Column(Integer, ForeignKey("locations.id"))
+    enterprise_id = Column(Integer, ForeignKey("enterprises.id"))  # Novo campo
     created_by_id = Column(Integer, ForeignKey("users.id"))
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), onupdate=func.now())
@@ -57,6 +57,7 @@ class Process(Base):
     # Relationships
     created_by = relationship("User", back_populates="processes")
     location = relationship("Location")
+    enterprise = relationship("Enterprise")  # Novo relacionamento
 
 class Location(Base):
     __tablename__ = "locations"
@@ -105,11 +106,11 @@ class License(Base):
     license_number = Column(String, unique=True, index=True)  # Número da licença
     process_number = Column(String, unique=True, index=True)  # Número do processo
     process_id = Column(Integer, ForeignKey("processes.id"))  # Link com tabela de processos
-    client_name = Column(String, index=True)  # Nome do cliente
-    client_document = Column(String, index=True)  # CPF/CNPJ do cliente
+    client_name = Column(String, index=True)  # Nome do cliente (redundante, mas mantido para compatibilidade)
+    client_document = Column(String, index=True)  # CPF/CNPJ do cliente (redundante, mas mantido para compatibilidade)
     municipality = Column(String)  # Município
-    utm_x = Column(Float)  # Coordenada UTM X
-    utm_y = Column(Float)  # Coordenada UTM Y
+    utm_x = Column(Float)  # Coordenada UTM X (redundante, mas mantido para compatibilidade)
+    utm_y = Column(Float)  # Coordenada UTM Y (redundante, mas mantido para compatibilidade)
     emission_date = Column(DateTime)  # Data de emissão
     validity_date = Column(DateTime)  # Data de validade
     created_by_id = Column(Integer, ForeignKey("users.id"))
@@ -134,3 +135,53 @@ class LicenseCondition(Base):
     
     # Relationships
     license = relationship("License", back_populates="conditions")
+
+class Client(Base):
+    __tablename__ = "clients"
+    
+    id = Column(Integer, primary_key=True, index=True)
+    name = Column(String, index=True)
+    document = Column(String, unique=True, index=True)  # CPF/CNPJ
+    email = Column(String)
+    phone = Column(String)
+    address = Column(String)
+    city = Column(String)
+    state = Column(String)
+    zip_code = Column(String)
+    contact_person = Column(String)
+    contact_phone = Column(String)
+    contact_email = Column(String)
+    notes = Column(Text)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), onupdate=func.now())
+    
+    # Relationships
+    enterprises = relationship("Enterprise", back_populates="client")
+
+class EnterpriseType(str, enum.Enum):
+    INDUSTRIAL = "industrial"
+    COMMERCIAL = "commercial"
+    RESIDENTIAL = "residential"
+    AGRICULTURAL = "agricultural"
+    MINING = "mining"
+    INFRASTRUCTURE = "infrastructure"
+    OTHER = "other"
+
+class Enterprise(Base):
+    __tablename__ = "enterprises"
+    
+    id = Column(Integer, primary_key=True, index=True)
+    client_id = Column(Integer, ForeignKey("clients.id"))
+    enterprise_type = Column(Enum(EnterpriseType))
+    address = Column(String)
+    utm_x = Column(Float)
+    utm_y = Column(Float)
+    activity_description = Column(Text)
+    licensing_quantity = Column(Float)  # Novo campo
+    licensing_unit = Column(String)  # Novo campo
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), onupdate=func.now())
+    
+    # Relationships
+    client = relationship("Client", back_populates="enterprises")
+    processes = relationship("Process", back_populates="enterprise")  # Novo relacionamento

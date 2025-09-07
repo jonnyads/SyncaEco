@@ -1,6 +1,6 @@
 from sqlalchemy.orm import Session
-from app.models.models import User, Process, Location, Alert, EnvironmentalMetric
-from app.schemas.schemas import UserCreate, ProcessCreate, LocationCreate, AlertCreate, EnvironmentalMetricCreate
+from app.models.models import User, Process, Location, Alert, EnvironmentalMetric, Enterprise, Client
+from app.schemas.schemas import UserCreate, ProcessCreate, LocationCreate, AlertCreate, EnvironmentalMetricCreate, EnterpriseCreate, EnterpriseUpdate, ClientCreate, ClientUpdate
 from app.core.security import get_password_hash
 from typing import List, Optional
 from datetime import datetime, timedelta
@@ -125,3 +125,77 @@ class EnvironmentalMetricService:
             "vegetation_cover": "94%",
             "vegetation_cover_trend": "+1% desde último mês"
         }
+
+class EnterpriseService:
+    @staticmethod
+    def create_enterprise(db: Session, enterprise: EnterpriseCreate) -> Enterprise:
+        db_enterprise = Enterprise(**enterprise.dict())
+        db.add(db_enterprise)
+        db.commit()
+        db.refresh(db_enterprise)
+        return db_enterprise
+
+    @staticmethod
+    def get_enterprises(db: Session, skip: int = 0, limit: int = 100) -> List[Enterprise]:
+        return db.query(Enterprise).offset(skip).limit(limit).all()
+
+    @staticmethod
+    def get_enterprise(db: Session, enterprise_id: int) -> Optional[Enterprise]:
+        return db.query(Enterprise).filter(Enterprise.id == enterprise_id).first()
+
+    @staticmethod
+    def update_enterprise(db: Session, enterprise_id: int, enterprise: EnterpriseUpdate) -> Enterprise:
+        db_enterprise = db.query(Enterprise).filter(Enterprise.id == enterprise_id).first()
+        if db_enterprise:
+            update_data = enterprise.dict(exclude_unset=True)
+            for field, value in update_data.items():
+                setattr(db_enterprise, field, value)
+            db.commit()
+            db.refresh(db_enterprise)
+        return db_enterprise
+
+    @staticmethod
+    def delete_enterprise(db: Session, enterprise_id: int) -> bool:
+        db_enterprise = db.query(Enterprise).filter(Enterprise.id == enterprise_id).first()
+        if db_enterprise:
+            db.delete(db_enterprise)
+            db.commit()
+            return True
+        return False
+
+class ClientService:
+    @staticmethod
+    def create_client(db: Session, client: ClientCreate) -> Client:
+        db_client = Client(**client.dict())
+        db.add(db_client)
+        db.commit()
+        db.refresh(db_client)
+        return db_client
+
+    @staticmethod
+    def get_clients(db: Session, skip: int = 0, limit: int = 100) -> List[Client]:
+        return db.query(Client).offset(skip).limit(limit).all()
+
+    @staticmethod
+    def get_client(db: Session, client_id: int) -> Optional[Client]:
+        return db.query(Client).filter(Client.id == client_id).first()
+
+    @staticmethod
+    def update_client(db: Session, client_id: int, client: ClientUpdate) -> Client:
+        db_client = db.query(Client).filter(Client.id == client_id).first()
+        if db_client:
+            update_data = client.dict(exclude_unset=True)
+            for field, value in update_data.items():
+                setattr(db_client, field, value)
+            db.commit()
+            db.refresh(db_client)
+        return db_client
+
+    @staticmethod
+    def delete_client(db: Session, client_id: int) -> bool:
+        db_client = db.query(Client).filter(Client.id == client_id).first()
+        if db_client:
+            db.delete(db_client)
+            db.commit()
+            return True
+        return False
