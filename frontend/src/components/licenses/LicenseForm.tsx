@@ -31,6 +31,11 @@ const LicenseForm: React.FC<LicenseFormProps> = ({
   const [processes, setProcesses] = useState<Process[]>([]);
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  
+  // Estados para o campo de busca de processo
+  const [processSearchTerm, setProcessSearchTerm] = useState('');
+  const [showProcessDropdown, setShowProcessDropdown] = useState(false);
+  const [filteredProcesses, setFilteredProcesses] = useState<Process[]>([]);
 
   useEffect(() => {
     if (isOpen) {
@@ -49,19 +54,91 @@ const LicenseForm: React.FC<LicenseFormProps> = ({
           validity_date: license.validity_date ? license.validity_date.split('T')[0] : '',
           conditions: license.conditions || []
         });
+        
+        // Carregar o nome do processo selecionado para exibição
+        if (license.process_id && license.process) {
+          setProcessSearchTerm(license.process.title);
+        }
       } else {
         resetForm();
       }
     }
   }, [isOpen, license]);
 
+  // Fechar dropdown quando clicar fora
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      const target = event.target as HTMLElement;
+      if (!target.closest('.process-search-container')) {
+        setShowProcessDropdown(false);
+      }
+    };
+
+    if (showProcessDropdown) {
+      document.addEventListener('mousedown', handleClickOutside);
+      return () => document.removeEventListener('mousedown', handleClickOutside);
+    }
+  }, [showProcessDropdown]);
+
   const loadProcesses = async () => {
     try {
       const data = await licenseService.getAvailableProcesses();
       setProcesses(data);
+      setFilteredProcesses(data);
     } catch (error) {
       console.error('Erro ao carregar processos:', error);
     }
+  };
+
+  // Função para filtrar processos baseado no termo de busca
+  const filterProcesses = (searchTerm: string) => {
+    if (!searchTerm.trim()) {
+      setFilteredProcesses(processes);
+      return;
+    }
+
+    const filtered = processes.filter(process => 
+      process.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      process.description.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      process.id.toString().includes(searchTerm)
+    );
+    setFilteredProcesses(filtered);
+  };
+
+  // Função para selecionar um processo
+  const selectProcess = (process: Process) => {
+    setFormData(prev => ({
+      ...prev,
+      process_id: process.id,
+      process_number: `PROC-${process.id.toString().padStart(3, '0')}` // Gerar número do processo
+    }));
+    setProcessSearchTerm(process.title);
+    setShowProcessDropdown(false);
+    
+    // Preencher automaticamente alguns campos baseados no processo selecionado
+    if (process.client) {
+      setFormData(prev => ({
+        ...prev,
+        client_name: process.client
+      }));
+    }
+    if (process.municipality) {
+      setFormData(prev => ({
+        ...prev,
+        municipality: process.municipality
+      }));
+    }
+  };
+
+  // Função para limpar seleção de processo
+  const clearProcessSelection = () => {
+    setFormData(prev => ({
+      ...prev,
+      process_id: 0,
+      process_number: ''
+    }));
+    setProcessSearchTerm('');
+    setShowProcessDropdown(false);
   };
 
   const resetForm = () => {
@@ -79,6 +156,8 @@ const LicenseForm: React.FC<LicenseFormProps> = ({
       conditions: []
     });
     setErrors({});
+    setProcessSearchTerm('');
+    setShowProcessDropdown(false);
   };
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
@@ -264,48 +343,76 @@ const LicenseForm: React.FC<LicenseFormProps> = ({
               )}
             </div>
 
-            <div>
+            <div className="relative process-search-container">
               <label className="block text-sm font-medium text-gray-700 mb-1">
-                Número do Processo *
+                Processo *
               </label>
+              <div className="relative">
+                <input
+                  type="text"
+                  value={processSearchTerm}
+                  onChange={(e) => {
+                    setProcessSearchTerm(e.target.value);
+                    filterProcesses(e.target.value);
+                    setShowProcessDropdown(true);
+                  }}
+                  onFocus={() => setShowProcessDropdown(true)}
+                  className={`w-full px-3 py-2 border rounded-md ${
+                    errors.process_id ? 'border-red-500' : 'border-gray-300'
+                  }`}
+                  placeholder="Digite para buscar um processo..."
+                />
+                {formData.process_id > 0 && (
+                  <button
+                    type="button"
+                    onClick={clearProcessSelection}
+                    className="absolute right-2 top-2 text-gray-400 hover:text-gray-600"
+                  >
+                    ×
+                  </button>
+                )}
+                
+                {/* Dropdown de processos */}
+                {showProcessDropdown && filteredProcesses.length > 0 && (
+                  <div className="absolute z-10 w-full mt-1 bg-white border border-gray-300 rounded-md shadow-lg max-h-60 overflow-y-auto">
+                    {filteredProcesses.map(process => (
+                      <div
+                        key={process.id}
+                        onClick={() => selectProcess(process)}
+                        className="px-3 py-2 hover:bg-gray-100 cursor-pointer border-b border-gray-100 last:border-b-0"
+                      >
+                        <div className="font-medium text-gray-900">{process.title}</div>
+                        <div className="text-sm text-gray-500">{process.description}</div>
+                        <div className="text-xs text-gray-400">
+                          ID: {process.id} | Status: {process.status}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                
+                {/* Mensagem quando não há resultados */}
+                {showProcessDropdown && filteredProcesses.length === 0 && processSearchTerm && (
+                  <div className="absolute z-10 w-full mt-1 bg-white border border-gray-300 rounded-md shadow-lg">
+                    <div className="px-3 py-2 text-gray-500 text-center">
+                      Nenhum processo encontrado
+                    </div>
+                  </div>
+                )}
+              </div>
+              
+              {/* Campo oculto para o número do processo */}
               <input
-                type="text"
+                type="hidden"
                 name="process_number"
                 value={formData.process_number}
-                onChange={handleInputChange}
-                className={`w-full px-3 py-2 border rounded-md ${
-                  errors.process_number ? 'border-red-500' : 'border-gray-300'
-                }`}
-                placeholder="Ex: 2024/001"
               />
-              {errors.process_number && (
-                <p className="text-red-500 text-sm mt-1">{errors.process_number}</p>
-              )}
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Tipo de Processo *
-              </label>
-              <select
-                name="process_id"
-                value={formData.process_id}
-                onChange={handleInputChange}
-                className={`w-full px-3 py-2 border rounded-md ${
-                  errors.process_id ? 'border-red-500' : 'border-gray-300'
-                }`}
-              >
-                <option value={0}>Selecione um processo</option>
-                {processes.map(process => (
-                  <option key={process.id} value={process.id}>
-                    {process.title}
-                  </option>
-                ))}
-              </select>
+              
               {errors.process_id && (
                 <p className="text-red-500 text-sm mt-1">{errors.process_id}</p>
               )}
             </div>
+
 
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">

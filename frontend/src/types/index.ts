@@ -29,6 +29,10 @@ export interface Process {
   created_by_id: number;
   created_at: string;
   updated_at?: string;
+  // Campos adicionais para preenchimento automático
+  client?: string;
+  process_number?: string;
+  municipality?: string;
 }
 
 export enum ProcessStatus {

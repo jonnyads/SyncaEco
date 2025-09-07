@@ -1,4 +1,6 @@
 import { api } from './api';
+import { processService } from './processService';
+import { Process as SystemProcess } from '../types/process';
 import {
   License,
   LicenseWithProcess,
@@ -89,21 +91,6 @@ const mockLicenses: LicenseWithProcess[] = [
   }
 ];
 
-const mockProcesses: Process[] = [
-  {
-    id: 1,
-    title: "Licenciamento Ambiental - Área Industrial",
-    description: "Processo de licenciamento para nova área industrial",
-    status: "approved"
-  },
-  {
-    id: 2,
-    title: "Monitoramento de Qualidade da Água",
-    description: "Monitoramento contínuo da qualidade da água",
-    status: "approved"
-  }
-];
-
 export const licenseService = {
   // Obter todas as licenças
   async getLicenses(): Promise<LicenseWithProcess[]> {
@@ -169,8 +156,70 @@ export const licenseService = {
 
   // Obter processos disponíveis
   async getAvailableProcesses(): Promise<Process[]> {
-    await new Promise(resolve => setTimeout(resolve, 300));
-    return mockProcesses;
+    try {
+      // Buscar processos do sistema real
+      const systemProcesses: SystemProcess[] = await processService.getProcesses();
+      
+      // Converter para o formato esperado pelas licenças
+      const availableProcesses: Process[] = systemProcesses.map(process => ({
+        id: process.id,
+        title: process.processType || process.object || `Processo ${process.processNumber}`,
+        description: process.object || process.environmentalImpact || 'Sem descrição',
+        status: process.status === 'Concluído' ? 'approved' : 
+                process.status === 'Em Andamento' ? 'in_analysis' : 
+                process.status === 'Pendente' ? 'pending' : 'pending',
+        priority: process.priority || 'Média',
+        due_date: process.dueDate || '',
+        location_id: 1, // Valor padrão
+        created_by_id: 1, // Valor padrão
+        created_at: process.createdAt,
+        updated_at: process.updatedAt,
+        // Adicionar dados do cliente para preenchimento automático
+        client: process.client || '',
+        process_number: process.processNumber || '',
+        municipality: process.municipality || ''
+      }));
+      
+      // Filtrar apenas processos aprovados ou em andamento
+      return availableProcesses.filter(process => 
+        process.status === 'approved' || process.status === 'in_analysis'
+      );
+    } catch (error) {
+      console.error('Erro ao buscar processos do sistema:', error);
+      // Fallback para dados mockados em caso de erro
+      return [
+        {
+          id: 1,
+          title: "Licenciamento Ambiental - Área Industrial",
+          description: "Processo de licenciamento para nova área industrial",
+          status: "approved",
+          priority: "Alta",
+          due_date: "2024-06-15",
+          location_id: 1,
+          created_by_id: 1,
+          created_at: "2024-01-15T00:00:00",
+          updated_at: null,
+          client: "Empresa ABC Ltda",
+          process_number: "PROC-2024-001",
+          municipality: "São Paulo"
+        },
+        {
+          id: 2,
+          title: "Monitoramento de Qualidade da Água",
+          description: "Monitoramento contínuo da qualidade da água",
+          status: "approved",
+          priority: "Média",
+          due_date: "2024-08-01",
+          location_id: 1,
+          created_by_id: 1,
+          created_at: "2024-02-01T00:00:00",
+          updated_at: null,
+          client: "João Silva",
+          process_number: "PROC-2024-002",
+          municipality: "Rio de Janeiro"
+        }
+      ];
+    }
   },
 
   // Adicionar condicionante
