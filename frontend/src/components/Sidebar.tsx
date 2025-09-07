@@ -12,7 +12,8 @@ import {
   UserCircle,
   Award,
   FileText,
-  Building
+  Building,
+  ClipboardList
 } from 'lucide-react'
 
 const navigation = [
@@ -32,6 +33,7 @@ const navigation = [
     items: [
       { name: 'Clientes', href: '/clients', icon: UserCircle },
       { name: 'Empreendimentos', href: '/enterprises', icon: Building },
+      { name: 'Condicionantes', href: '/conditions', icon: ClipboardList },
       { name: 'Técnicos', href: '/technicians', icon: Award },
       { name: 'Equipe', href: '/team', icon: Users },
       { name: 'Localizações', href: '/locations', icon: MapPin },

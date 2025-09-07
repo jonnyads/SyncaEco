@@ -34,6 +34,15 @@ const mockLicenses: License[] = [
         deadline: '2024-12-31',
         status: 'pending',
         created_at: '2024-01-15T00:00:00Z'
+      },
+      {
+        id: 3,
+        license_id: 1,
+        description: 'Apresentação de relatório trimestral de monitoramento',
+        deadline: '2024-09-30',
+        status: 'completed',
+        created_at: '2024-01-15T00:00:00Z',
+        updated_at: '2024-09-25T00:00:00Z'
       }
     ]
   },
@@ -53,10 +62,26 @@ const mockLicenses: License[] = [
     created_at: '2024-02-01T00:00:00Z',
     conditions: [
       {
-        id: 3,
+        id: 4,
         license_id: 2,
         description: 'Implementação de sistema de drenagem',
         deadline: '2024-08-01',
+        status: 'pending',
+        created_at: '2024-02-01T00:00:00Z'
+      },
+      {
+        id: 5,
+        license_id: 2,
+        description: 'Monitoramento de ruído ambiental',
+        deadline: '2024-04-30',
+        status: 'expired',
+        created_at: '2024-02-01T00:00:00Z'
+      },
+      {
+        id: 6,
+        license_id: 2,
+        description: 'Capacitação da equipe em práticas ambientais',
+        deadline: '2024-11-15',
         status: 'pending',
         created_at: '2024-02-01T00:00:00Z'
       }
@@ -78,11 +103,27 @@ const mockLicenses: License[] = [
     created_at: '2024-02-15T00:00:00Z',
     conditions: [
       {
-        id: 4,
+        id: 7,
         license_id: 3,
         description: 'Preservação de área de reserva legal',
         deadline: '2024-12-31',
         status: 'completed',
+        created_at: '2024-02-15T00:00:00Z'
+      },
+      {
+        id: 8,
+        license_id: 3,
+        description: 'Monitoramento de qualidade do solo',
+        deadline: '2024-10-15',
+        status: 'pending',
+        created_at: '2024-02-15T00:00:00Z'
+      },
+      {
+        id: 9,
+        license_id: 3,
+        description: 'Implementação de sistema de irrigação sustentável',
+        deadline: '2024-07-30',
+        status: 'pending',
         created_at: '2024-02-15T00:00:00Z'
       }
     ]
