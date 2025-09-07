@@ -13,7 +13,8 @@ import {
   Award,
   FileText,
   Building,
-  ClipboardList
+  ClipboardList,
+  Calendar
 } from 'lucide-react'
 
 const navigation = [
@@ -23,6 +24,7 @@ const navigation = [
       { name: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
       { name: 'Processos', href: '/processes', icon: BarChart3 },
       { name: 'Licenças', href: '/licenses', icon: FileText },
+      { name: 'Calendário', href: '/calendar', icon: Calendar },
       { name: 'Monitoramento', href: '/monitoring', icon: Gauge },
       { name: 'Recursos Hídricos', href: '/water-resources', icon: Droplets },
       { name: 'Flora & Fauna', href: '/flora-fauna', icon: Leaf },

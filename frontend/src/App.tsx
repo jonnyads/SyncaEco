@@ -16,6 +16,7 @@ import Technicians from './pages/Technicians'
 import Licenses from './pages/Licenses'
 import Enterprises from './pages/Enterprises'
 import Conditions from './pages/Conditions'
+import Calendar from './pages/Calendar'
 
 function App() {
   const { user, isLoading } = useAuth()
@@ -58,6 +59,7 @@ function App() {
         <Route path="/licenses" element={<Licenses />} />
         <Route path="/enterprises" element={<Enterprises />} />
         <Route path="/conditions" element={<Conditions />} />
+        <Route path="/calendar" element={<Calendar />} />
       </Routes>
     </Layout>
   )
