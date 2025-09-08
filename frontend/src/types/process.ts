@@ -1,4 +1,5 @@
 import { Enterprise } from './enterprise';
+import { Technician } from './technician';
 
 export interface Process {
   id: number;
@@ -10,7 +11,7 @@ export interface Process {
   client?: string;
   municipality: string;
   status?: 'Em Andamento' | 'Pendente' | 'Concluído' | 'Cancelado' | 'Suspenso';
-  responsibleUser?: string;
+  responsibleTechnician?: string;  // Técnico responsável
   observations?: string;
   enterprise_id?: number;  // Novo campo para integração
   enterprise?: Enterprise; // Relacionamento com empreendimento
@@ -27,7 +28,7 @@ export interface ProcessFormData {
   client?: string;
   municipality: string;
   status?: 'Em Andamento' | 'Pendente' | 'Concluído' | 'Cancelado' | 'Suspenso';
-  responsibleUser?: string;
+  responsibleTechnician?: string;  // Técnico responsável
   observations?: string;
   enterprise_id?: number;  // Novo campo para integração
 }
@@ -41,7 +42,7 @@ export const emptyProcessForm: ProcessFormData = {
   client: '',
   municipality: '',
   status: 'Em Andamento',
-  responsibleUser: '',
+  responsibleTechnician: '',
   observations: '',
   enterprise_id: undefined
 };
@@ -126,14 +127,5 @@ export const clientOptions = [
   'Construtora Verde Ltda',
   'Agropecuária Sustentável',
   'Mineração Responsável S.A.',
-  'Outro'
-];
-
-export const responsibleUserOptions = [
-  'Ana Silva',
-  'Carlos Santos',
-  'Maria Oliveira',
-  'João Costa',
-  'Pedro Almeida',
   'Outro'
 ];

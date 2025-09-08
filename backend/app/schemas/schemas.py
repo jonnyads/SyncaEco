@@ -39,7 +39,7 @@ class ProcessBase(BaseModel):
     client: Optional[str] = None
     municipality: str
     status: Optional[str] = "Em Andamento"
-    responsible_user: Optional[str] = None
+    responsible_technician: Optional[str] = None
     observations: Optional[str] = None
     enterprise_id: Optional[int] = None
 
@@ -55,7 +55,7 @@ class ProcessUpdate(BaseModel):
     client: Optional[str] = None
     municipality: Optional[str] = None
     status: Optional[str] = None
-    responsible_user: Optional[str] = None
+    responsible_technician: Optional[str] = None
     observations: Optional[str] = None
     enterprise_id: Optional[int] = None
 

@@ -1,7 +1,9 @@
 import React, { useState, useEffect } from 'react';
-import { Process, ProcessFormData, emptyProcessForm, statusOptions, processTypeOptions, processSubTypes, clientOptions, responsibleUserOptions } from '../../types/process';
+import { Process, ProcessFormData, emptyProcessForm, statusOptions, processTypeOptions, processSubTypes, clientOptions } from '../../types/process';
 import { Enterprise } from '../../types/enterprise';
+import { Technician } from '../../types/technician';
 import { processService } from '../../services/processService';
+import { technicianService } from '../../services/technicianService';
 import { Save, Trash, Calendar } from 'lucide-react';
 
 interface ProcessFormProps {
@@ -16,21 +18,29 @@ export default function ProcessForm({ process, onSubmit, onDelete, isSubmitting 
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [enterprises, setEnterprises] = useState<Enterprise[]>([]);
   const [loadingEnterprises, setLoadingEnterprises] = useState(true);
+  const [technicians, setTechnicians] = useState<Technician[]>([]);
+  const [loadingTechnicians, setLoadingTechnicians] = useState(true);
   
-  // Carregar empreendimentos
+  // Carregar empreendimentos e técnicos
   useEffect(() => {
-    const loadEnterprises = async () => {
+    const loadData = async () => {
       try {
+        // Carregar empreendimentos
         const enterprisesData = await processService.getEnterprises();
         setEnterprises(enterprisesData);
+        
+        // Carregar técnicos
+        const techniciansData = await technicianService.getTechnicians();
+        setTechnicians(techniciansData);
       } catch (error) {
-        console.error('Erro ao carregar empreendimentos:', error);
+        console.error('Erro ao carregar dados:', error);
       } finally {
         setLoadingEnterprises(false);
+        setLoadingTechnicians(false);
       }
     };
 
-    loadEnterprises();
+    loadData();
   }, []);
   
   // Preencher formulário quando processo for fornecido (edição)
@@ -45,7 +55,7 @@ export default function ProcessForm({ process, onSubmit, onDelete, isSubmitting 
         client: process.client || '',
         municipality: process.municipality,
         status: process.status || 'Em Andamento',
-        responsibleUser: process.responsibleUser || '',
+        responsibleTechnician: process.responsibleTechnician || '',
         observations: process.observations || '',
         enterprise_id: process.enterprise_id
       });
@@ -336,22 +346,25 @@ export default function ProcessForm({ process, onSubmit, onDelete, isSubmitting 
           </select>
         </div>
         
-        {/* Usuário Responsável */}
+        {/* Técnico Responsável */}
         <div>
-          <label htmlFor="responsibleUser" className="block text-sm font-medium text-gray-700 mb-1">
-            Usuário Responsável
+          <label htmlFor="responsibleTechnician" className="block text-sm font-medium text-gray-700 mb-1">
+            Técnico Responsável
           </label>
           <select
-            id="responsibleUser"
-            name="responsibleUser"
-            value={formData.responsibleUser}
+            id="responsibleTechnician"
+            name="responsibleTechnician"
+            value={formData.responsibleTechnician}
             onChange={handleChange}
             className="input-field"
+            disabled={loadingTechnicians}
           >
-            <option value="">Selecione...</option>
-            {responsibleUserOptions.map(option => (
-              <option key={option} value={option}>
-                {option}
+            <option value="">
+              {loadingTechnicians ? 'Carregando técnicos...' : 'Selecione um técnico'}
+            </option>
+            {technicians.map((technician) => (
+              <option key={technician.id} value={technician.name}>
+                {technician.name} - {technician.specialization}
               </option>
             ))}
           </select>

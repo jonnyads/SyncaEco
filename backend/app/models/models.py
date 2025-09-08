@@ -52,7 +52,7 @@ class Process(Base):
     client = Column(String)  # Cliente
     municipality = Column(String)  # Município
     status = Column(String, default="Em Andamento")  # Status do processo
-    responsible_user = Column(String)  # Usuário responsável
+    responsible_technician = Column(String)  # Técnico responsável
     observations = Column(Text)  # Observações
     enterprise_id = Column(Integer, ForeignKey("enterprises.id"))  # Relacionamento com empreendimento
     created_by_id = Column(Integer, ForeignKey("users.id"))
