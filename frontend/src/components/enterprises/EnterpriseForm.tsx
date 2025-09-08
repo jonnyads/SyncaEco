@@ -109,17 +109,101 @@ export const EnterpriseForm: React.FC<EnterpriseFormProps> = ({
       return;
     }
     
+    // Para coordenadas UTM, não fazer conversão automática - deixar para o onBlur
+    if (name === 'utm_x' || name === 'utm_y') {
+      // Armazenar como string temporariamente para permitir digitação livre
+      setFormData(prev => ({
+        ...prev,
+        [name]: value
+      }));
+      return;
+    }
+    
     setFormData(prev => ({
       ...prev,
-      [name]: name === 'client_id' || name === 'utm_x' || name === 'utm_y' || name === 'licensing_quantity'
+      [name]: name === 'client_id' || name === 'licensing_quantity'
         ? Number(value) 
         : value
     }));
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    onSubmit(formData);
+  // Função para formatar coordenada UTM X (000000,0000)
+  const formatUtmX = (value: number | string): string => {
+    if (!value) return '';
+    const numValue = typeof value === 'string' ? parseFloat(value) : value;
+    if (isNaN(numValue)) return '';
+    return numValue.toLocaleString('pt-BR', {
+      minimumIntegerDigits: 6,
+      minimumFractionDigits: 4,
+      maximumFractionDigits: 4
+    });
+  };
+
+  // Função para formatar coordenada UTM Y (0000000,0000)
+  const formatUtmY = (value: number | string): string => {
+    if (!value) return '';
+    const numValue = typeof value === 'string' ? parseFloat(value) : value;
+    if (isNaN(numValue)) return '';
+    return numValue.toLocaleString('pt-BR', {
+      minimumIntegerDigits: 7,
+      minimumFractionDigits: 4,
+      maximumFractionDigits: 4
+    });
+  };
+
+  // Função para converter string formatada de volta para número
+  const parseCoordinate = (value: string): number => {
+    if (!value) return 0;
+    // Remove pontos de milhares e substitui vírgula por ponto
+    const cleanValue = value.replace(/\./g, '').replace(',', '.');
+    return parseFloat(cleanValue) || 0;
+  };
+
+  // Função para formatar coordenada quando o usuário sai do campo
+  const handleCoordinateBlur = (e: React.FocusEvent<HTMLInputElement>, type: 'utm_x' | 'utm_y') => {
+    let value = e.target.value.trim();
+    
+    if (!value) return;
+    
+    // Remove caracteres não numéricos exceto vírgula
+    value = value.replace(/[^\d,]/g, '');
+    
+    // Garante apenas uma vírgula
+    const commaCount = (value.match(/,/g) || []).length;
+    if (commaCount > 1) {
+      const parts = value.split(',');
+      value = parts[0] + ',' + parts.slice(1).join('');
+    }
+    
+    // Aplica formatação baseada no tipo
+    if (type === 'utm_x') {
+      // Formato: 000000,0000
+      if (value.includes(',')) {
+        const [integer, decimal] = value.split(',');
+        const formattedInteger = integer.padStart(6, '0').slice(-6);
+        const formattedDecimal = decimal.slice(0, 4).padEnd(4, '0');
+        value = `${formattedInteger},${formattedDecimal}`;
+      } else {
+        value = value.padStart(6, '0').slice(-6);
+      }
+    } else {
+      // Formato: 0000000,0000
+      if (value.includes(',')) {
+        const [integer, decimal] = value.split(',');
+        const formattedInteger = integer.padStart(7, '0').slice(-7);
+        const formattedDecimal = decimal.slice(0, 4).padEnd(4, '0');
+        value = `${formattedInteger},${formattedDecimal}`;
+      } else {
+        value = value.padStart(7, '0').slice(-7);
+      }
+    }
+    
+    // Atualiza o valor no formulário
+    const numericValue = parseCoordinate(value);
+    setFormData(prev => ({
+      ...prev,
+      [type]: numericValue
+    }));
   };
 
   // Função para importar endereço do cliente
@@ -148,6 +232,19 @@ export const EnterpriseForm: React.FC<EnterpriseFormProps> = ({
       zip_code: ''
     }));
     setImportAddress(false);
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    
+    // Converter coordenadas UTM para números antes de enviar
+    const submitData = {
+      ...formData,
+      utm_x: typeof formData.utm_x === 'string' ? parseCoordinate(formData.utm_x) : formData.utm_x,
+      utm_y: typeof formData.utm_y === 'string' ? parseCoordinate(formData.utm_y) : formData.utm_y
+    };
+    
+    onSubmit(submitData);
   };
 
   return (
@@ -373,15 +470,16 @@ export const EnterpriseForm: React.FC<EnterpriseFormProps> = ({
             Coordenada UTM X *
           </label>
           <input
-            type="number"
+            type="text"
             id="utm_x"
             name="utm_x"
-            value={formData.utm_x}
+            value={formData.utm_x || ''}
             onChange={handleChange}
+            onBlur={(e) => handleCoordinateBlur(e, 'utm_x')}
             required
-            step="0.01"
             className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-            placeholder="Ex: 123456.78"
+            placeholder="000000,0000"
+            title="Formato: 000000,0000 (6 dígitos antes da vírgula, 4 depois)"
           />
         </div>
 
@@ -391,15 +489,16 @@ export const EnterpriseForm: React.FC<EnterpriseFormProps> = ({
             Coordenada UTM Y *
           </label>
           <input
-            type="number"
+            type="text"
             id="utm_y"
             name="utm_y"
-            value={formData.utm_y}
+            value={formData.utm_y || ''}
             onChange={handleChange}
+            onBlur={(e) => handleCoordinateBlur(e, 'utm_y')}
             required
-            step="0.01"
             className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-            placeholder="Ex: 9876543.21"
+            placeholder="0000000,0000"
+            title="Formato: 0000000,0000 (7 dígitos antes da vírgula, 4 depois)"
           />
         </div>
       </div>
