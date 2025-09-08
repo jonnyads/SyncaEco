@@ -174,7 +174,7 @@ export default function EnterpriseMap({ enterprises, onEnterpriseClick }: Enterp
                         <div className="flex items-center space-x-2">
                           <Calendar className="w-3 h-3" />
                           <span>
-                            UTM: {enterprise.utm_x.toFixed(0)}, {enterprise.utm_y.toFixed(0)}
+                            UTM: {enterprise.utm_x.toFixed(4)}, {enterprise.utm_y.toFixed(4)}
                           </span>
                         </div>
                       </div>

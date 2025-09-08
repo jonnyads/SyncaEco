@@ -264,8 +264,8 @@ export default function Locations() {
             <div>
               <h4 className="text-sm font-medium text-gray-500 mb-2">Coordenadas UTM</h4>
               <div className="text-sm text-gray-900 font-mono">
-                X: {selectedEnterprise.utm_x.toFixed(2)}<br />
-                Y: {selectedEnterprise.utm_y.toFixed(2)}
+                X: {selectedEnterprise.utm_x.toFixed(4)}<br />
+                Y: {selectedEnterprise.utm_y.toFixed(4)}
               </div>
             </div>
 
