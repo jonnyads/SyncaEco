@@ -225,9 +225,15 @@ const Enterprises: React.FC = () => {
             client_id: editingEnterprise.client_id,
             enterprise_type: editingEnterprise.enterprise_type,
             address: editingEnterprise.address,
+            neighborhood: editingEnterprise.neighborhood,
+            city: editingEnterprise.city,
+            state: editingEnterprise.state,
+            zip_code: editingEnterprise.zip_code,
             utm_x: editingEnterprise.utm_x,
             utm_y: editingEnterprise.utm_y,
-            activity_description: editingEnterprise.activity_description
+            activity_description: editingEnterprise.activity_description,
+            licensing_quantity: editingEnterprise.licensing_quantity,
+            licensing_unit: editingEnterprise.licensing_unit
           } : undefined}
           onSubmit={handleSubmit}
           onCancel={handleCloseModal}

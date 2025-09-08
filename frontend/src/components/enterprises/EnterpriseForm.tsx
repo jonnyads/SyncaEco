@@ -53,9 +53,13 @@ export const EnterpriseForm: React.FC<EnterpriseFormProps> = ({
         const client = clients.find(c => c.id === enterprise.client_id);
         if (client) {
           setSelectedClient(client);
-          setImportAddress(false); // Assumir que é endereço novo na edição
+          setImportAddress(false); // Na edição, assumir que é endereço próprio do empreendimento
         }
       }
+    } else {
+      // Se não há empreendimento (criação), resetar estados
+      setSelectedClient(null);
+      setImportAddress(null);
     }
   }, [enterprise, clients]);
 
@@ -82,24 +86,32 @@ export const EnterpriseForm: React.FC<EnterpriseFormProps> = ({
       const clientId = Number(value);
       const client = clients.find(c => c.id === clientId);
       setSelectedClient(client || null);
-      setImportAddress(null);
       
-      // Limpar campos de endereço quando mudar cliente
-      setFormData(prev => ({
-        ...prev,
-        [name]: clientId,
-        address: '',
-        neighborhood: '',
-        city: '',
-        state: '',
-        zip_code: ''
-      }));
+      // Só limpar campos de endereço se não estiver editando um empreendimento existente
+      if (!enterprise) {
+        setImportAddress(null);
+        setFormData(prev => ({
+          ...prev,
+          [name]: clientId,
+          address: '',
+          neighborhood: '',
+          city: '',
+          state: '',
+          zip_code: ''
+        }));
+      } else {
+        // Na edição, apenas atualizar o client_id sem limpar endereço
+        setFormData(prev => ({
+          ...prev,
+          [name]: clientId
+        }));
+      }
       return;
     }
     
     setFormData(prev => ({
       ...prev,
-      [name]: name === 'client_id' || name === 'utm_x' || name === 'utm_y' 
+      [name]: name === 'client_id' || name === 'utm_x' || name === 'utm_y' || name === 'licensing_quantity'
         ? Number(value) 
         : value
     }));
@@ -423,7 +435,7 @@ export const EnterpriseForm: React.FC<EnterpriseFormProps> = ({
               type="number"
               id="licensing_quantity"
               name="licensing_quantity"
-              value={formData.licensing_quantity || ''}
+              value={formData.licensing_quantity ?? ''}
               onChange={handleChange}
               step="0.01"
               className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
@@ -439,7 +451,7 @@ export const EnterpriseForm: React.FC<EnterpriseFormProps> = ({
             <select
               id="licensing_unit"
               name="licensing_unit"
-              value={formData.licensing_unit || ''}
+              value={formData.licensing_unit ?? ''}
               onChange={handleChange}
               className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
             >
