@@ -42,12 +42,22 @@ export const EnterpriseForm: React.FC<EnterpriseFormProps> = ({
 
   const [clients, setClients] = useState<Client[]>([]);
   const [loadingClients, setLoadingClients] = useState(true);
+  const [selectedClient, setSelectedClient] = useState<Client | null>(null);
+  const [importAddress, setImportAddress] = useState<boolean | null>(null);
 
   useEffect(() => {
     if (enterprise) {
       setFormData(enterprise);
+      // Se é edição, encontrar o cliente correspondente
+      if (enterprise.client_id && clients.length > 0) {
+        const client = clients.find(c => c.id === enterprise.client_id);
+        if (client) {
+          setSelectedClient(client);
+          setImportAddress(false); // Assumir que é endereço novo na edição
+        }
+      }
     }
-  }, [enterprise]);
+  }, [enterprise, clients]);
 
   useEffect(() => {
     const loadClients = async () => {
@@ -66,6 +76,27 @@ export const EnterpriseForm: React.FC<EnterpriseFormProps> = ({
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
+    
+    // Se mudou o cliente, resetar a escolha de endereço
+    if (name === 'client_id') {
+      const clientId = Number(value);
+      const client = clients.find(c => c.id === clientId);
+      setSelectedClient(client || null);
+      setImportAddress(null);
+      
+      // Limpar campos de endereço quando mudar cliente
+      setFormData(prev => ({
+        ...prev,
+        [name]: clientId,
+        address: '',
+        neighborhood: '',
+        city: '',
+        state: '',
+        zip_code: ''
+      }));
+      return;
+    }
+    
     setFormData(prev => ({
       ...prev,
       [name]: name === 'client_id' || name === 'utm_x' || name === 'utm_y' 
@@ -77,6 +108,34 @@ export const EnterpriseForm: React.FC<EnterpriseFormProps> = ({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     onSubmit(formData);
+  };
+
+  // Função para importar endereço do cliente
+  const handleImportAddress = () => {
+    if (selectedClient) {
+      setFormData(prev => ({
+        ...prev,
+        address: selectedClient.address || '',
+        neighborhood: selectedClient.neighborhood || '',
+        city: selectedClient.city || '',
+        state: selectedClient.state || '',
+        zip_code: selectedClient.zip_code || ''
+      }));
+      setImportAddress(true);
+    }
+  };
+
+  // Função para usar endereço novo
+  const handleNewAddress = () => {
+    setFormData(prev => ({
+      ...prev,
+      address: '',
+      neighborhood: '',
+      city: '',
+      state: '',
+      zip_code: ''
+    }));
+    setImportAddress(false);
   };
 
   return (
@@ -129,9 +188,59 @@ export const EnterpriseForm: React.FC<EnterpriseFormProps> = ({
         </div>
       </div>
 
-      {/* Endereço */}
-      <div className="space-y-4">
-        <h3 className="text-lg font-medium text-gray-900">Endereço do Empreendimento</h3>
+      {/* Opção de Endereço - só aparece quando cliente é selecionado */}
+      {selectedClient && importAddress === null && (
+        <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+          <h3 className="text-sm font-medium text-blue-900 mb-3">
+            Endereço do Empreendimento
+          </h3>
+          <p className="text-sm text-blue-700 mb-4">
+            O cliente <strong>{selectedClient.name}</strong> já possui um endereço cadastrado. 
+            Deseja usar o endereço do cliente ou inserir um novo endereço?
+          </p>
+          
+          {/* Mostrar endereço atual do cliente */}
+          <div className="bg-white border border-blue-200 rounded p-3 mb-4">
+            <h4 className="text-xs font-medium text-gray-600 mb-2">Endereço atual do cliente:</h4>
+            <p className="text-sm text-gray-800">
+              {selectedClient.address}
+              {selectedClient.neighborhood && `, ${selectedClient.neighborhood}`}
+              {selectedClient.city && `, ${selectedClient.city}`}
+              {selectedClient.state && `/${selectedClient.state}`}
+              {selectedClient.zip_code && `, ${selectedClient.zip_code}`}
+            </p>
+          </div>
+          
+          <div className="flex space-x-3">
+            <button
+              type="button"
+              onClick={handleImportAddress}
+              className="px-4 py-2 text-sm font-medium text-white bg-blue-600 border border-transparent rounded-md shadow-sm hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+            >
+              Usar endereço do cliente
+            </button>
+            <button
+              type="button"
+              onClick={handleNewAddress}
+              className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+            >
+              Inserir novo endereço
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Endereço - só aparece quando uma escolha foi feita */}
+      {importAddress !== null && (
+        <div className="space-y-4">
+          <div className="flex items-center justify-between">
+            <h3 className="text-lg font-medium text-gray-900">Endereço do Empreendimento</h3>
+            {importAddress && (
+              <span className="text-sm text-green-600 bg-green-100 px-2 py-1 rounded">
+                ✓ Endereço importado do cliente
+              </span>
+            )}
+          </div>
         
         {/* Endereço */}
         <div>
@@ -243,6 +352,7 @@ export const EnterpriseForm: React.FC<EnterpriseFormProps> = ({
           </div>
         </div>
       </div>
+      )}
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {/* Coordenada UTM X */}
