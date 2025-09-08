@@ -44,20 +44,24 @@ class Process(Base):
     __tablename__ = "processes"
     
     id = Column(Integer, primary_key=True, index=True)
-    title = Column(String, index=True)
-    description = Column(Text)
-    status = Column(Enum(ProcessStatus), default=ProcessStatus.PENDING)
-    priority = Column(String)  # alta, media, baixa
-    location_id = Column(Integer, ForeignKey("locations.id"))
-    enterprise_id = Column(Integer, ForeignKey("enterprises.id"))  # Novo campo
+    process_number = Column(String, index=True)  # Número do processo
+    protocol_date = Column(DateTime)  # Data de protocolo
+    process_type = Column(String)  # Tipo de processo
+    sub_type = Column(String)  # Sub tipo de processo
+    object = Column(Text)  # Objeto do processo
+    client = Column(String)  # Cliente
+    municipality = Column(String)  # Município
+    status = Column(String, default="Em Andamento")  # Status do processo
+    responsible_user = Column(String)  # Usuário responsável
+    observations = Column(Text)  # Observações
+    enterprise_id = Column(Integer, ForeignKey("enterprises.id"))  # Relacionamento com empreendimento
     created_by_id = Column(Integer, ForeignKey("users.id"))
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), onupdate=func.now())
     
     # Relationships
     created_by = relationship("User", back_populates="processes")
-    location = relationship("Location")
-    enterprise = relationship("Enterprise")  # Novo relacionamento
+    enterprise = relationship("Enterprise")  # Relacionamento com empreendimento
 
 class Location(Base):
     __tablename__ = "locations"
@@ -191,3 +195,18 @@ class Enterprise(Base):
     # Relationships
     client = relationship("Client", back_populates="enterprises")
     processes = relationship("Process", back_populates="enterprise")  # Novo relacionamento
+
+class Technician(Base):
+    __tablename__ = "technicians"
+    
+    id = Column(Integer, primary_key=True, index=True)
+    name = Column(String, index=True)
+    address = Column(String)
+    neighborhood = Column(String)  # Bairro
+    city = Column(String)
+    state = Column(String)
+    zip_code = Column(String)  # CEP
+    specialization = Column(String)  # Área de atuação
+    professional_id = Column(String, index=True)  # Registro profissional
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), onupdate=func.now())

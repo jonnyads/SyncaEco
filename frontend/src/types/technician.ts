@@ -2,6 +2,7 @@ export interface Technician {
   id: number;
   name: string;
   address: string;
+  neighborhood: string; // Bairro
   city: string;
   state: string;
   zipCode: string;
@@ -14,6 +15,7 @@ export interface Technician {
 export interface TechnicianFormData {
   name: string;
   address: string;
+  neighborhood: string; // Bairro
   city: string;
   state: string;
   zipCode: string;
@@ -24,6 +26,7 @@ export interface TechnicianFormData {
 export const emptyTechnicianForm: TechnicianFormData = {
   name: '',
   address: '',
+  neighborhood: '',
   city: '',
   state: '',
   zipCode: '',

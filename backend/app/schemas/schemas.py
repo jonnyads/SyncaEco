@@ -31,29 +31,40 @@ class User(UserBase):
 
 # Process Schemas
 class ProcessBase(BaseModel):
-    title: str
-    description: str
-    priority: str
-    due_date: datetime
-    location_id: int
+    process_number: str
+    protocol_date: datetime
+    process_type: str
+    sub_type: Optional[str] = None
+    object: str
+    client: Optional[str] = None
+    municipality: str
+    status: Optional[str] = "Em Andamento"
+    responsible_user: Optional[str] = None
+    observations: Optional[str] = None
+    enterprise_id: Optional[int] = None
 
 class ProcessCreate(ProcessBase):
     pass
 
 class ProcessUpdate(BaseModel):
-    title: Optional[str] = None
-    description: Optional[str] = None
-    status: Optional[ProcessStatus] = None
-    priority: Optional[str] = None
-    due_date: Optional[datetime] = None
-    location_id: Optional[int] = None
+    process_number: Optional[str] = None
+    protocol_date: Optional[datetime] = None
+    process_type: Optional[str] = None
+    sub_type: Optional[str] = None
+    object: Optional[str] = None
+    client: Optional[str] = None
+    municipality: Optional[str] = None
+    status: Optional[str] = None
+    responsible_user: Optional[str] = None
+    observations: Optional[str] = None
+    enterprise_id: Optional[int] = None
 
 class Process(ProcessBase):
     id: int
-    status: ProcessStatus
-    created_by_id: int
     created_at: datetime
     updated_at: Optional[datetime] = None
+    created_by: Optional[User] = None
+    enterprise: Optional['Enterprise'] = None
 
     class Config:
         from_attributes = True
@@ -295,6 +306,38 @@ class Enterprise(EnterpriseBase):
     created_at: datetime
     updated_at: Optional[datetime] = None
     client: Optional[Client] = None
+
+    class Config:
+        from_attributes = True
+
+# Technician Schemas
+class TechnicianBase(BaseModel):
+    name: str
+    address: Optional[str] = None
+    neighborhood: Optional[str] = None  # Bairro
+    city: Optional[str] = None
+    state: Optional[str] = None
+    zip_code: Optional[str] = None  # CEP
+    specialization: str  # Área de atuação
+    professional_id: str  # Registro profissional
+
+class TechnicianCreate(TechnicianBase):
+    pass
+
+class TechnicianUpdate(BaseModel):
+    name: Optional[str] = None
+    address: Optional[str] = None
+    neighborhood: Optional[str] = None  # Bairro
+    city: Optional[str] = None
+    state: Optional[str] = None
+    zip_code: Optional[str] = None  # CEP
+    specialization: Optional[str] = None
+    professional_id: Optional[str] = None
+
+class Technician(TechnicianBase):
+    id: int
+    created_at: datetime
+    updated_at: Optional[datetime] = None
 
     class Config:
         from_attributes = True

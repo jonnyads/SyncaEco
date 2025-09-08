@@ -20,6 +20,7 @@ export default function TechnicianForm({ technician, onSubmit, onDelete, isSubmi
       setFormData({
         name: technician.name,
         address: technician.address,
+        neighborhood: technician.neighborhood,
         city: technician.city,
         state: technician.state,
         zipCode: technician.zipCode,
@@ -118,6 +119,22 @@ export default function TechnicianForm({ technician, onSubmit, onDelete, isSubmi
             onChange={handleChange}
             className="input-field"
             placeholder="Rua, número, complemento"
+          />
+        </div>
+        
+        {/* Bairro */}
+        <div>
+          <label htmlFor="neighborhood" className="block text-sm font-medium text-gray-700 mb-1">
+            Bairro
+          </label>
+          <input
+            type="text"
+            id="neighborhood"
+            name="neighborhood"
+            value={formData.neighborhood}
+            onChange={handleChange}
+            className="input-field"
+            placeholder="Nome do bairro"
           />
         </div>
         

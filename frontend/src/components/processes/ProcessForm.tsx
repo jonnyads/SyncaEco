@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Process, ProcessFormData, emptyProcessForm, priorityOptions, statusOptions, processTypeOptions, clientOptions, responsibleUserOptions } from '../../types/process';
+import { Process, ProcessFormData, emptyProcessForm, statusOptions, processTypeOptions, processSubTypes, clientOptions, responsibleUserOptions } from '../../types/process';
 import { Enterprise } from '../../types/enterprise';
 import { processService } from '../../services/processService';
 import { Save, Trash, Calendar } from 'lucide-react';
@@ -40,7 +40,7 @@ export default function ProcessForm({ process, onSubmit, onDelete, isSubmitting 
         processNumber: process.processNumber,
         protocolDate: process.protocolDate,
         processType: process.processType,
-        priority: process.priority,
+        subType: process.subType,
         object: process.object,
         client: process.client || '',
         municipality: process.municipality,
@@ -57,7 +57,17 @@ export default function ProcessForm({ process, onSubmit, onDelete, isSubmitting 
   // Atualizar campo do formulário
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
-    setFormData(prev => ({ ...prev, [name]: value }));
+    
+    // Se mudou o tipo de processo, limpar o sub tipo
+    if (name === 'processType') {
+      setFormData(prev => ({ 
+        ...prev, 
+        [name]: value,
+        subType: '' // Limpar sub tipo quando mudar o tipo principal
+      }));
+    } else {
+      setFormData(prev => ({ ...prev, [name]: value }));
+    }
     
     // Limpar erro do campo quando ele for editado
     if (errors[name]) {
@@ -79,7 +89,7 @@ export default function ProcessForm({ process, onSubmit, onDelete, isSubmitting 
             ...prev, 
             enterprise_id: enterpriseId,
             client: enterprise.client?.name || '',
-            municipality: enterprise.address.split(', ').pop() || ''
+            municipality: enterprise.city || ''
           }));
         }
       } catch (error) {
@@ -203,19 +213,23 @@ export default function ProcessForm({ process, onSubmit, onDelete, isSubmitting 
           {errors.processType && <p className="mt-1 text-xs text-red-500">{errors.processType}</p>}
         </div>
         
-        {/* Prioridade */}
+        {/* Sub Tipo de Processo */}
         <div>
-          <label htmlFor="priority" className="block text-sm font-medium text-gray-700 mb-1">
-            Prioridade
+          <label htmlFor="subType" className="block text-sm font-medium text-gray-700 mb-1">
+            Sub Tipo de Processo
           </label>
           <select
-            id="priority"
-            name="priority"
-            value={formData.priority}
+            id="subType"
+            name="subType"
+            value={formData.subType}
             onChange={handleChange}
             className="input-field"
+            disabled={!formData.processType}
           >
-            {priorityOptions.map(option => (
+            <option value="">
+              {formData.processType ? 'Selecione o sub tipo...' : 'Primeiro selecione o tipo de processo'}
+            </option>
+            {formData.processType && processSubTypes[formData.processType]?.map(option => (
               <option key={option} value={option}>
                 {option}
               </option>
