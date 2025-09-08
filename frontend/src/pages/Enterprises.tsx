@@ -3,6 +3,7 @@ import { Plus, Search, Edit, Eye, Trash, AlertCircle } from 'lucide-react';
 import { Enterprise, EnterpriseFormData, EnterpriseType } from '../types/enterprise';
 import { enterpriseService } from '../services/enterpriseService';
 import { EnterpriseForm } from '../components/enterprises/EnterpriseForm';
+import { convertEnterpriseCoordinates, formatEnterpriseCoordinatesDMS } from '../utils/coordinateConverter';
 import Modal from '../components/Modal';
 
 const enterpriseTypeLabels: Record<EnterpriseType, string> = {
@@ -379,6 +380,29 @@ const Enterprises: React.FC = () => {
                 <div>
                   <label className="block text-sm font-medium text-gray-700">Coordenada Y</label>
                   <p className="mt-1 text-sm text-gray-900 font-mono">{formatUtmY(viewingEnterprise.utm_y)}</p>
+                </div>
+              </div>
+            </div>
+
+            {/* Coordenadas GPS */}
+            <div>
+              <h3 className="text-lg font-medium text-gray-900 mb-3">Coordenadas GPS</h3>
+              <div className="bg-gray-50 p-4 rounded-lg">
+                <div className="text-sm text-gray-900 font-mono">
+                  {(() => {
+                    const coords = convertEnterpriseCoordinates(viewingEnterprise);
+                    const dms = formatEnterpriseCoordinatesDMS(viewingEnterprise);
+                    return (
+                      <>
+                        <div className="mb-2">
+                          <span className="font-medium">Decimal:</span> {coords.lat.toFixed(6)}, {coords.lng.toFixed(6)}
+                        </div>
+                        <div>
+                          <span className="font-medium">DMS:</span> {dms}
+                        </div>
+                      </>
+                    );
+                  })()}
                 </div>
               </div>
             </div>

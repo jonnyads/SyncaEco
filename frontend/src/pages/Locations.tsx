@@ -4,7 +4,7 @@ import { MapPin, Building, User, Search, Filter, Eye } from 'lucide-react';
 import { Enterprise } from '../types/enterprise';
 import { enterpriseService } from '../services/enterpriseService';
 import EnterpriseMap from '../components/map/EnterpriseMap';
-import { convertEnterpriseCoordinates } from '../utils/coordinateConverter';
+import { convertEnterpriseCoordinates, formatEnterpriseCoordinatesDMS } from '../utils/coordinateConverter';
 
 export default function Locations() {
   const [searchTerm, setSearchTerm] = useState('');
@@ -274,7 +274,13 @@ export default function Locations() {
               <div className="text-sm text-gray-900 font-mono">
                 {(() => {
                   const coords = convertEnterpriseCoordinates(selectedEnterprise);
-                  return `Lat: ${coords.lat.toFixed(6)}\nLng: ${coords.lng.toFixed(6)}`;
+                  const dms = formatEnterpriseCoordinatesDMS(selectedEnterprise);
+                  return (
+                    <>
+                      <div>Decimal: {coords.lat.toFixed(6)}, {coords.lng.toFixed(6)}</div>
+                      <div>DMS: {dms}</div>
+                    </>
+                  );
                 })()}
               </div>
             </div>
