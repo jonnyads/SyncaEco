@@ -141,10 +141,12 @@ class Client(Base):
     
     id = Column(Integer, primary_key=True, index=True)
     name = Column(String, index=True)
+    corporate_name = Column(String, index=True)  # Razão social
     document = Column(String, unique=True, index=True)  # CPF/CNPJ
     email = Column(String)
     phone = Column(String)
     address = Column(String)
+    neighborhood = Column(String)  # Bairro
     city = Column(String)
     state = Column(String)
     zip_code = Column(String)
@@ -174,6 +176,10 @@ class Enterprise(Base):
     client_id = Column(Integer, ForeignKey("clients.id"))
     enterprise_type = Column(Enum(EnterpriseType))
     address = Column(String)
+    neighborhood = Column(String)  # Bairro
+    city = Column(String)  # Cidade
+    state = Column(String)  # Estado
+    zip_code = Column(String)  # CEP
     utm_x = Column(Float)
     utm_y = Column(Float)
     activity_description = Column(Text)

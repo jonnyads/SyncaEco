@@ -2,10 +2,12 @@
 export interface Client {
   id: number;
   name: string;
+  corporate_name?: string; // Razão social
   document: string; // CPF/CNPJ
   email: string;
   phone: string;
   address: string;
+  neighborhood?: string; // Bairro
   city: string;
   state: string;
   zip_code: string;
@@ -19,10 +21,12 @@ export interface Client {
 
 export interface ClientFormData {
   name: string;
+  corporate_name?: string; // Razão social
   document: string;
   email: string;
   phone: string;
   address: string;
+  neighborhood?: string; // Bairro
   city: string;
   state: string;
   zip_code: string;
@@ -34,10 +38,12 @@ export interface ClientFormData {
 
 export const emptyClientForm: ClientFormData = {
   name: '',
+  corporate_name: '',
   document: '',
   email: '',
   phone: '',
   address: '',
+  neighborhood: '',
   city: '',
   state: '',
   zip_code: '',

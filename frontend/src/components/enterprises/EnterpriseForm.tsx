@@ -29,6 +29,10 @@ export const EnterpriseForm: React.FC<EnterpriseFormProps> = ({
     client_id: 0,
     enterprise_type: EnterpriseType.INDUSTRIAL,
     address: '',
+    neighborhood: '',
+    city: '',
+    state: '',
+    zip_code: '',
     utm_x: 0,
     utm_y: 0,
     activity_description: '',
@@ -126,20 +130,118 @@ export const EnterpriseForm: React.FC<EnterpriseFormProps> = ({
       </div>
 
       {/* Endereço */}
-      <div>
-        <label htmlFor="address" className="block text-sm font-medium text-gray-700 mb-2">
-          Endereço Completo *
-        </label>
-        <input
-          type="text"
-          id="address"
-          name="address"
-          value={formData.address}
-          onChange={handleChange}
-          required
-          className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-          placeholder="Digite o endereço completo do empreendimento"
-        />
+      <div className="space-y-4">
+        <h3 className="text-lg font-medium text-gray-900">Endereço do Empreendimento</h3>
+        
+        {/* Endereço */}
+        <div>
+          <label htmlFor="address" className="block text-sm font-medium text-gray-700 mb-2">
+            Endereço *
+          </label>
+          <input
+            type="text"
+            id="address"
+            name="address"
+            value={formData.address}
+            onChange={handleChange}
+            required
+            className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+            placeholder="Rua, número, complemento"
+          />
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {/* Bairro */}
+          <div>
+            <label htmlFor="neighborhood" className="block text-sm font-medium text-gray-700 mb-2">
+              Bairro
+            </label>
+            <input
+              type="text"
+              id="neighborhood"
+              name="neighborhood"
+              value={formData.neighborhood || ''}
+              onChange={handleChange}
+              className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+              placeholder="Nome do bairro"
+            />
+          </div>
+
+          {/* Cidade */}
+          <div>
+            <label htmlFor="city" className="block text-sm font-medium text-gray-700 mb-2">
+              Cidade
+            </label>
+            <input
+              type="text"
+              id="city"
+              name="city"
+              value={formData.city || ''}
+              onChange={handleChange}
+              className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+              placeholder="Nome da cidade"
+            />
+          </div>
+
+          {/* Estado */}
+          <div>
+            <label htmlFor="state" className="block text-sm font-medium text-gray-700 mb-2">
+              Estado
+            </label>
+            <select
+              id="state"
+              name="state"
+              value={formData.state || ''}
+              onChange={handleChange}
+              className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+            >
+              <option value="">Selecione...</option>
+              <option value="AC">Acre</option>
+              <option value="AL">Alagoas</option>
+              <option value="AP">Amapá</option>
+              <option value="AM">Amazonas</option>
+              <option value="BA">Bahia</option>
+              <option value="CE">Ceará</option>
+              <option value="DF">Distrito Federal</option>
+              <option value="ES">Espírito Santo</option>
+              <option value="GO">Goiás</option>
+              <option value="MA">Maranhão</option>
+              <option value="MT">Mato Grosso</option>
+              <option value="MS">Mato Grosso do Sul</option>
+              <option value="MG">Minas Gerais</option>
+              <option value="PA">Pará</option>
+              <option value="PB">Paraíba</option>
+              <option value="PR">Paraná</option>
+              <option value="PE">Pernambuco</option>
+              <option value="PI">Piauí</option>
+              <option value="RJ">Rio de Janeiro</option>
+              <option value="RN">Rio Grande do Norte</option>
+              <option value="RS">Rio Grande do Sul</option>
+              <option value="RO">Rondônia</option>
+              <option value="RR">Roraima</option>
+              <option value="SC">Santa Catarina</option>
+              <option value="SP">São Paulo</option>
+              <option value="SE">Sergipe</option>
+              <option value="TO">Tocantins</option>
+            </select>
+          </div>
+
+          {/* CEP */}
+          <div>
+            <label htmlFor="zip_code" className="block text-sm font-medium text-gray-700 mb-2">
+              CEP
+            </label>
+            <input
+              type="text"
+              id="zip_code"
+              name="zip_code"
+              value={formData.zip_code || ''}
+              onChange={handleChange}
+              className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+              placeholder="00000-000"
+            />
+          </div>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">

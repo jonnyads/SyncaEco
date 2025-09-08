@@ -5,6 +5,10 @@ export interface Enterprise {
   client_id: number;
   enterprise_type: EnterpriseType;
   address: string;
+  neighborhood?: string; // Bairro
+  city?: string; // Cidade
+  state?: string; // Estado
+  zip_code?: string; // CEP
   utm_x: number;
   utm_y: number;
   activity_description: string;
@@ -43,6 +47,10 @@ export interface EnterpriseFormData {
   client_id: number;
   enterprise_type: EnterpriseType;
   address: string;
+  neighborhood?: string; // Bairro
+  city?: string; // Cidade
+  state?: string; // Estado
+  zip_code?: string; // CEP
   utm_x: number;
   utm_y: number;
   activity_description: string;
@@ -54,6 +62,10 @@ export const emptyEnterpriseForm: EnterpriseFormData = {
   client_id: 0,
   enterprise_type: EnterpriseType.INDUSTRIAL,
   address: '',
+  neighborhood: '',
+  city: '',
+  state: '',
+  zip_code: '',
   utm_x: 0,
   utm_y: 0,
   activity_description: '',

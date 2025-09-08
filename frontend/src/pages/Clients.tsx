@@ -53,6 +53,7 @@ export default function Clients() {
   // Filtrar clientes pelo termo de busca
   const filteredClients = clients.filter(client => 
     client.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    (client.corporate_name && client.corporate_name.toLowerCase().includes(searchTerm.toLowerCase())) ||
     client.document.toLowerCase().includes(searchTerm.toLowerCase()) ||
     client.email.toLowerCase().includes(searchTerm.toLowerCase())
   );
@@ -115,7 +116,7 @@ export default function Clients() {
         <Search className="w-5 h-5 text-gray-400" />
         <input
           type="text"
-          placeholder="Buscar por nome, CPF/CNPJ ou email..."
+          placeholder="Buscar por nome, razão social, CPF/CNPJ ou email..."
           className="ml-2 flex-1 outline-none text-sm"
           value={searchTerm}
           onChange={e => setSearchTerm(e.target.value)}
@@ -155,6 +156,9 @@ export default function Clients() {
                     Nome
                   </th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Razão Social
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                     CPF/CNPJ
                   </th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
@@ -176,9 +180,12 @@ export default function Clients() {
                   <tr key={client.id} className="hover:bg-gray-50">
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div className="text-sm font-medium text-gray-900">{client.name}</div>
-                      {client.contactPerson && (
-                        <div className="text-xs text-gray-500">Contato: {client.contactPerson}</div>
+                      {client.contact_person && (
+                        <div className="text-xs text-gray-500">Contato: {client.contact_person}</div>
                       )}
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                      {client.corporate_name || '-'}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                       {client.document}
@@ -266,11 +273,17 @@ export default function Clients() {
         size="lg"
       >
         {selectedClient && (
-          <div className="space-y-6">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className="space-y-4">
+            {/* Informações Básicas */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
                 <h3 className="text-sm font-medium text-gray-500">Nome</h3>
                 <p className="mt-1 text-sm text-gray-900">{selectedClient.name}</p>
+              </div>
+              
+              <div>
+                <h3 className="text-sm font-medium text-gray-500">Razão Social</h3>
+                <p className="mt-1 text-sm text-gray-900">{selectedClient.corporate_name || '-'}</p>
               </div>
               
               <div>
@@ -288,55 +301,66 @@ export default function Clients() {
                 <p className="mt-1 text-sm text-gray-900">{selectedClient.phone || '-'}</p>
               </div>
               
-              <div className="md:col-span-2">
-                <h3 className="text-sm font-medium text-gray-500">Endereço</h3>
-                <p className="mt-1 text-sm text-gray-900">
-                  {selectedClient.address ? 
-                    `${selectedClient.address}, ${selectedClient.city}/${selectedClient.state}, ${selectedClient.zipCode}` : 
-                    '-'}
-                </p>
-              </div>
-              
-              <div className="border-t pt-4 md:col-span-2">
-                <h3 className="text-sm font-medium text-gray-900">Informações de Contato</h3>
-              </div>
-              
               <div>
-                <h3 className="text-sm font-medium text-gray-500">Pessoa de Contato</h3>
-                <p className="mt-1 text-sm text-gray-900">{selectedClient.contactPerson || '-'}</p>
-              </div>
-              
-              <div>
-                <h3 className="text-sm font-medium text-gray-500">Telefone de Contato</h3>
-                <p className="mt-1 text-sm text-gray-900">{selectedClient.contactPhone || '-'}</p>
-              </div>
-              
-              <div className="md:col-span-2">
-                <h3 className="text-sm font-medium text-gray-500">Email de Contato</h3>
-                <p className="mt-1 text-sm text-gray-900">{selectedClient.contactEmail || '-'}</p>
-              </div>
-              
-              {selectedClient.notes && (
-                <div className="md:col-span-2 border-t pt-4">
-                  <h3 className="text-sm font-medium text-gray-500">Observações</h3>
-                  <p className="mt-1 text-sm text-gray-900 whitespace-pre-line">{selectedClient.notes}</p>
-                </div>
-              )}
-              
-              <div className="md:col-span-2 border-t pt-4">
                 <h3 className="text-sm font-medium text-gray-500">Data de Cadastro</h3>
                 <p className="mt-1 text-sm text-gray-900">
-                  {new Date(selectedClient.createdAt).toLocaleDateString('pt-BR', {
+                  {new Date(selectedClient.created_at).toLocaleDateString('pt-BR', {
                     day: '2-digit',
                     month: '2-digit',
-                    year: 'numeric',
-                    hour: '2-digit',
-                    minute: '2-digit'
+                    year: 'numeric'
                   })}
                 </p>
               </div>
             </div>
             
+            {/* Endereço */}
+            <div className="border-t pt-4">
+              <h3 className="text-sm font-medium text-gray-500 mb-2">Endereço</h3>
+              <p className="text-sm text-gray-900">
+                {selectedClient.address ? 
+                  `${selectedClient.address}${selectedClient.neighborhood ? `, ${selectedClient.neighborhood}` : ''}, ${selectedClient.city}/${selectedClient.state}, ${selectedClient.zip_code}` : 
+                  '-'}
+              </p>
+            </div>
+            
+            {/* Informações de Contato */}
+            {(selectedClient.contact_person || selectedClient.contact_phone || selectedClient.contact_email) && (
+              <div className="border-t pt-4">
+                <h3 className="text-sm font-medium text-gray-500 mb-2">Informações de Contato</h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {selectedClient.contact_person && (
+                    <div>
+                      <h4 className="text-xs font-medium text-gray-400">Pessoa de Contato</h4>
+                      <p className="text-sm text-gray-900">{selectedClient.contact_person}</p>
+                    </div>
+                  )}
+                  
+                  {selectedClient.contact_phone && (
+                    <div>
+                      <h4 className="text-xs font-medium text-gray-400">Telefone de Contato</h4>
+                      <p className="text-sm text-gray-900">{selectedClient.contact_phone}</p>
+                    </div>
+                  )}
+                  
+                  {selectedClient.contact_email && (
+                    <div className="md:col-span-2">
+                      <h4 className="text-xs font-medium text-gray-400">Email de Contato</h4>
+                      <p className="text-sm text-gray-900">{selectedClient.contact_email}</p>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+            
+            {/* Observações */}
+            {selectedClient.notes && (
+              <div className="border-t pt-4">
+                <h3 className="text-sm font-medium text-gray-500 mb-2">Observações</h3>
+                <p className="text-sm text-gray-900 whitespace-pre-line">{selectedClient.notes}</p>
+              </div>
+            )}
+            
+            {/* Botões de ação */}
             <div className="flex justify-end space-x-3 pt-4 border-t border-gray-200">
               <button
                 onClick={() => {

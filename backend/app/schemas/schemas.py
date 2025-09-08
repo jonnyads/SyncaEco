@@ -217,10 +217,12 @@ class LicenseWithProcess(License):
 # Client Schemas
 class ClientBase(BaseModel):
     name: str
+    corporate_name: Optional[str] = None  # Razão social
     document: str  # CPF/CNPJ
     email: str
     phone: str
     address: str
+    neighborhood: Optional[str] = None  # Bairro
     city: str
     state: str
     zip_code: str
@@ -234,10 +236,12 @@ class ClientCreate(ClientBase):
 
 class ClientUpdate(BaseModel):
     name: Optional[str] = None
+    corporate_name: Optional[str] = None  # Razão social
     document: Optional[str] = None
     email: Optional[str] = None
     phone: Optional[str] = None
     address: Optional[str] = None
+    neighborhood: Optional[str] = None  # Bairro
     city: Optional[str] = None
     state: Optional[str] = None
     zip_code: Optional[str] = None
@@ -259,6 +263,10 @@ class EnterpriseBase(BaseModel):
     client_id: int
     enterprise_type: EnterpriseType
     address: str
+    neighborhood: Optional[str] = None  # Bairro
+    city: Optional[str] = None  # Cidade
+    state: Optional[str] = None  # Estado
+    zip_code: Optional[str] = None  # CEP
     utm_x: float
     utm_y: float
     activity_description: str
@@ -272,6 +280,10 @@ class EnterpriseUpdate(BaseModel):
     client_id: Optional[int] = None
     enterprise_type: Optional[EnterpriseType] = None
     address: Optional[str] = None
+    neighborhood: Optional[str] = None  # Bairro
+    city: Optional[str] = None  # Cidade
+    state: Optional[str] = None  # Estado
+    zip_code: Optional[str] = None  # CEP
     utm_x: Optional[float] = None
     utm_y: Optional[float] = None
     activity_description: Optional[str] = None

@@ -48,16 +48,16 @@ export default function Modal({ isOpen, onClose, title, children, size = 'md' }:
   
   return (
     <div 
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50 animate-fadeIn"
+      className="fixed inset-0 z-50 flex items-start justify-center bg-black bg-opacity-50 animate-fadeIn py-4"
       onClick={handleOutsideClick}
     >
       <div 
         ref={modalRef}
-        className={`bg-white rounded-lg shadow-xl w-full ${sizeClasses[size]} mx-4 animate-slideDown`}
+        className={`bg-white rounded-lg shadow-xl w-full ${sizeClasses[size]} mx-4 animate-slideDown max-h-[calc(100vh-2rem)] flex flex-col`}
         onClick={e => e.stopPropagation()}
       >
         {/* Cabeçalho */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 flex-shrink-0">
           <h2 className="text-xl font-semibold text-gray-800">{title}</h2>
           <button 
             onClick={onClose}
@@ -68,7 +68,7 @@ export default function Modal({ isOpen, onClose, title, children, size = 'md' }:
         </div>
         
         {/* Conteúdo */}
-        <div className="px-6 py-4">
+        <div className="px-6 py-4 overflow-y-auto flex-1">
           {children}
         </div>
       </div>

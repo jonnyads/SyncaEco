@@ -18,10 +18,12 @@ export default function ClientForm({ client, onSubmit, onDelete, isSubmitting }:
     if (client) {
       setFormData({
         name: client.name,
+        corporate_name: client.corporate_name || '',
         document: client.document,
         email: client.email,
         phone: client.phone,
         address: client.address,
+        neighborhood: client.neighborhood || '',
         city: client.city,
         state: client.state,
         zip_code: client.zip_code,
@@ -96,6 +98,22 @@ export default function ClientForm({ client, onSubmit, onDelete, isSubmitting }:
           {errors.name && <p className="mt-1 text-xs text-red-500">{errors.name}</p>}
         </div>
         
+        {/* Razão Social */}
+        <div>
+          <label htmlFor="corporate_name" className="block text-sm font-medium text-gray-700 mb-1">
+            Razão Social
+          </label>
+          <input
+            type="text"
+            id="corporate_name"
+            name="corporate_name"
+            value={formData.corporate_name || ''}
+            onChange={handleChange}
+            className="input-field"
+            placeholder="Razão social da empresa (opcional)"
+          />
+        </div>
+        
         {/* CPF/CNPJ */}
         <div>
           <label htmlFor="document" className="block text-sm font-medium text-gray-700 mb-1">
@@ -159,6 +177,22 @@ export default function ClientForm({ client, onSubmit, onDelete, isSubmitting }:
             onChange={handleChange}
             className="input-field"
             placeholder="Rua, número, complemento"
+          />
+        </div>
+        
+        {/* Bairro */}
+        <div>
+          <label htmlFor="neighborhood" className="block text-sm font-medium text-gray-700 mb-1">
+            Bairro
+          </label>
+          <input
+            type="text"
+            id="neighborhood"
+            name="neighborhood"
+            value={formData.neighborhood || ''}
+            onChange={handleChange}
+            className="input-field"
+            placeholder="Nome do bairro"
           />
         </div>
         
