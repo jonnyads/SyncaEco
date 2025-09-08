@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { Plus, Search, Edit, Eye, Trash, AlertCircle } from 'lucide-react';
 import { Enterprise, EnterpriseFormData, EnterpriseType } from '../types/enterprise';
 import { enterpriseService } from '../services/enterpriseService';
 import { EnterpriseForm } from '../components/enterprises/EnterpriseForm';
@@ -38,6 +39,10 @@ const Enterprises: React.FC = () => {
   const [showModal, setShowModal] = useState(false);
   const [editingEnterprise, setEditingEnterprise] = useState<Enterprise | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [viewingEnterprise, setViewingEnterprise] = useState<Enterprise | null>(null);
+  const [isViewModalOpen, setIsViewModalOpen] = useState(false);
+  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [enterpriseToDelete, setEnterpriseToDelete] = useState<Enterprise | null>(null);
 
   useEffect(() => {
     loadEnterprises();
@@ -60,20 +65,25 @@ const Enterprises: React.FC = () => {
     setShowModal(true);
   };
 
+  const handleView = (enterprise: Enterprise) => {
+    setViewingEnterprise(enterprise);
+    setIsViewModalOpen(true);
+  };
+
   const handleEdit = (enterprise: Enterprise) => {
     setEditingEnterprise(enterprise);
     setShowModal(true);
   };
 
   const handleDelete = async (id: number) => {
-    if (window.confirm('Tem certeza que deseja excluir este empreendimento?')) {
-      try {
-        await enterpriseService.deleteEnterprise(id);
-        await loadEnterprises();
-      } catch (error) {
-        console.error('Erro ao excluir empreendimento:', error);
-        alert('Erro ao excluir empreendimento');
-      }
+    try {
+      await enterpriseService.deleteEnterprise(id);
+      await loadEnterprises();
+      setIsDeleteModalOpen(false);
+      setEnterpriseToDelete(null);
+    } catch (error) {
+      console.error('Erro ao excluir empreendimento:', error);
+      alert('Erro ao excluir empreendimento');
     }
   };
 
@@ -220,18 +230,30 @@ const Enterprises: React.FC = () => {
                     </div>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                    <div className="flex space-x-2">
+                    <div className="flex justify-end space-x-2">
                       <button
-                        onClick={() => handleEdit(enterprise)}
-                        className="text-blue-600 hover:text-blue-900"
+                        onClick={() => handleView(enterprise)}
+                        className="text-blue-600 hover:text-blue-800"
+                        title="Visualizar"
                       >
-                        Editar
+                        <Eye className="w-4 h-4" />
                       </button>
                       <button
-                        onClick={() => handleDelete(enterprise.id)}
-                        className="text-red-600 hover:text-red-900"
+                        onClick={() => handleEdit(enterprise)}
+                        className="text-yellow-600 hover:text-yellow-800"
+                        title="Editar"
                       >
-                        Excluir
+                        <Edit className="w-4 h-4" />
+                      </button>
+                      <button
+                        onClick={() => {
+                          setEnterpriseToDelete(enterprise);
+                          setIsDeleteModalOpen(true);
+                        }}
+                        className="text-red-600 hover:text-red-800"
+                        title="Excluir"
+                      >
+                        <Trash className="w-4 h-4" />
                       </button>
                     </div>
                   </td>
@@ -242,7 +264,7 @@ const Enterprises: React.FC = () => {
         </div>
       )}
 
-      {/* Modal */}
+      {/* Modal de Edição */}
       <Modal
         isOpen={showModal}
         onClose={handleCloseModal}
@@ -268,6 +290,157 @@ const Enterprises: React.FC = () => {
           onCancel={handleCloseModal}
           isLoading={isSubmitting}
         />
+      </Modal>
+
+      {/* Modal de Visualização */}
+      <Modal
+        isOpen={isViewModalOpen}
+        onClose={() => setIsViewModalOpen(false)}
+        title="Detalhes do Empreendimento"
+        size="lg"
+      >
+        {viewingEnterprise && (
+          <div className="space-y-6">
+            {/* Informações do Cliente */}
+            <div>
+              <h3 className="text-lg font-medium text-gray-900 mb-3">Cliente</h3>
+              <div className="bg-gray-50 p-4 rounded-lg">
+                <div className="flex items-center space-x-3">
+                  <div className="h-12 w-12 bg-blue-100 rounded-full flex items-center justify-center">
+                    <span className="text-blue-600 font-medium text-lg">
+                      {viewingEnterprise.client?.name?.charAt(0) || 'E'}
+                    </span>
+                  </div>
+                  <div>
+                    <div className="text-sm font-medium text-gray-900">
+                      {viewingEnterprise.client?.name || 'Cliente não encontrado'}
+                    </div>
+                    <div className="text-sm text-gray-500">
+                      {viewingEnterprise.client?.document || ''}
+                    </div>
+                    {viewingEnterprise.client?.corporate_name && (
+                      <div className="text-sm text-gray-500">
+                        Razão Social: {viewingEnterprise.client.corporate_name}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Informações do Empreendimento */}
+            <div>
+              <h3 className="text-lg font-medium text-gray-900 mb-3">Empreendimento</h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700">Tipo</label>
+                  <div className="mt-1">
+                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
+                      {enterpriseTypeLabels[viewingEnterprise.enterprise_type]}
+                    </span>
+                  </div>
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700">Atividade</label>
+                  <p className="mt-1 text-sm text-gray-900">{viewingEnterprise.activity_description}</p>
+                </div>
+              </div>
+            </div>
+
+            {/* Endereço */}
+            <div>
+              <h3 className="text-lg font-medium text-gray-900 mb-3">Endereço</h3>
+              <div className="bg-gray-50 p-4 rounded-lg">
+                <div className="text-sm text-gray-900">
+                  <div className="font-medium">{viewingEnterprise.address}</div>
+                  {viewingEnterprise.neighborhood && (
+                    <div className="text-gray-600">{viewingEnterprise.neighborhood}</div>
+                  )}
+                  <div className="text-gray-600">
+                    {viewingEnterprise.city && viewingEnterprise.state && (
+                      <span>{viewingEnterprise.city} - {viewingEnterprise.state}</span>
+                    )}
+                    {viewingEnterprise.zip_code && (
+                      <span className="ml-2">CEP: {viewingEnterprise.zip_code}</span>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Coordenadas UTM */}
+            <div>
+              <h3 className="text-lg font-medium text-gray-900 mb-3">Coordenadas UTM</h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700">Coordenada X</label>
+                  <p className="mt-1 text-sm text-gray-900 font-mono">{formatUtmX(viewingEnterprise.utm_x)}</p>
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700">Coordenada Y</label>
+                  <p className="mt-1 text-sm text-gray-900 font-mono">{formatUtmY(viewingEnterprise.utm_y)}</p>
+                </div>
+              </div>
+            </div>
+
+            {/* Parâmetros de Licenciamento */}
+            {(viewingEnterprise.licensing_quantity || viewingEnterprise.licensing_unit) && (
+              <div>
+                <h3 className="text-lg font-medium text-gray-900 mb-3">Parâmetros de Licenciamento</h3>
+                <div className="bg-gray-50 p-4 rounded-lg">
+                  <div className="text-sm text-gray-900">
+                    <span className="font-medium">{viewingEnterprise.licensing_quantity}</span>
+                    <span className="text-gray-500 ml-1">{viewingEnterprise.licensing_unit}</span>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+      </Modal>
+
+      {/* Modal de Confirmação de Exclusão */}
+      <Modal
+        isOpen={isDeleteModalOpen}
+        onClose={() => {
+          setIsDeleteModalOpen(false);
+          setEnterpriseToDelete(null);
+        }}
+        title="Confirmar Exclusão"
+        size="sm"
+      >
+        <div className="space-y-4">
+          <div className="flex items-center space-x-3">
+            <div className="flex-shrink-0">
+              <AlertCircle className="h-6 w-6 text-red-600" />
+            </div>
+            <div>
+              <h3 className="text-sm font-medium text-gray-900">
+                Tem certeza que deseja excluir este empreendimento?
+              </h3>
+              <p className="text-sm text-gray-500 mt-1">
+                Esta ação não pode ser desfeita.
+              </p>
+            </div>
+          </div>
+          <div className="flex justify-end space-x-3">
+            <button
+              onClick={() => {
+                setIsDeleteModalOpen(false);
+                setEnterpriseToDelete(null);
+              }}
+              className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+            >
+              Cancelar
+            </button>
+            <button
+              onClick={() => enterpriseToDelete && handleDelete(enterpriseToDelete.id)}
+              className="px-4 py-2 text-sm font-medium text-white bg-red-600 border border-transparent rounded-md hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500"
+            >
+              Excluir
+            </button>
+          </div>
+        </div>
       </Modal>
     </div>
   );
