@@ -14,6 +14,24 @@ const enterpriseTypeLabels: Record<EnterpriseType, string> = {
   [EnterpriseType.OTHER]: "Outro"
 };
 
+// Função para formatar coordenada UTM X (000000,0000)
+const formatUtmX = (value: number): string => {
+  if (!value) return '000000,0000';
+  const numValue = Number(value);
+  const integerPart = Math.floor(numValue).toString().padStart(6, '0').slice(-6);
+  const decimalPart = (numValue % 1).toFixed(4).substring(2).padEnd(4, '0');
+  return `${integerPart},${decimalPart}`;
+};
+
+// Função para formatar coordenada UTM Y (0000000,0000)
+const formatUtmY = (value: number): string => {
+  if (!value) return '0000000,0000';
+  const numValue = Number(value);
+  const integerPart = Math.floor(numValue).toString().padStart(7, '0').slice(-7);
+  const decimalPart = (numValue % 1).toFixed(4).substring(2).padEnd(4, '0');
+  return `${integerPart},${decimalPart}`;
+};
+
 const Enterprises: React.FC = () => {
   const [enterprises, setEnterprises] = useState<Enterprise[]>([]);
   const [loading, setLoading] = useState(true);
@@ -170,8 +188,19 @@ const Enterprises: React.FC = () => {
                     </span>
                   </td>
                   <td className="px-6 py-4">
-                    <div className="text-sm text-gray-900 max-w-xs truncate">
-                      {enterprise.address}
+                    <div className="text-sm text-gray-900 max-w-xs">
+                      <div className="font-medium">{enterprise.address}</div>
+                      {enterprise.neighborhood && (
+                        <div className="text-gray-600">{enterprise.neighborhood}</div>
+                      )}
+                      <div className="text-gray-600">
+                        {enterprise.city && enterprise.state && (
+                          <span>{enterprise.city} - {enterprise.state}</span>
+                        )}
+                        {enterprise.zip_code && (
+                          <span className="ml-2">CEP: {enterprise.zip_code}</span>
+                        )}
+                      </div>
                     </div>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
@@ -186,8 +215,8 @@ const Enterprises: React.FC = () => {
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                     <div>
-                      <div>X: {enterprise.utm_x.toFixed(2)}</div>
-                      <div>Y: {enterprise.utm_y.toFixed(2)}</div>
+                      <div>X: {formatUtmX(enterprise.utm_x)}</div>
+                      <div>Y: {formatUtmY(enterprise.utm_y)}</div>
                     </div>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
