@@ -1,10 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet';
+import { MapContainer, TileLayer, Marker, Popup, useMap, LayersControl } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { Enterprise } from '../types/enterprise';
 import { convertEnterpriseCoordinates } from '../../utils/coordinateConverter';
-import { MapPin, Building, User, Calendar } from 'lucide-react';
+import { MapPin, Building, User, Calendar, Layers } from 'lucide-react';
 
 // Fix para ícones do Leaflet no React
 delete (L.Icon.Default.prototype as any)._getIconUrl;
@@ -13,6 +13,38 @@ L.Icon.Default.mergeOptions({
   iconUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-icon.png',
   shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-shadow.png',
 });
+
+// Componente para detectar mudanças de camada
+function LayerChangeDetector({ onLayerChange }: { onLayerChange: (layerName: string) => void }) {
+  const map = useMap();
+  
+  useEffect(() => {
+    const handleLayerChange = () => {
+      // Detectar qual camada está ativa
+      const container = map.getContainer();
+      const layerControl = container.querySelector('.leaflet-control-layers-list');
+      if (layerControl) {
+        const activeLayer = layerControl.querySelector('input[type="radio"]:checked');
+        if (activeLayer) {
+          const label = activeLayer.closest('label');
+          if (label) {
+            const layerName = label.textContent?.trim() || 'Mapa Padrão';
+            onLayerChange(layerName);
+          }
+        }
+      }
+    };
+    
+    // Adicionar listener para mudanças de camada
+    map.on('baselayerchange', handleLayerChange);
+    
+    return () => {
+      map.off('baselayerchange', handleLayerChange);
+    };
+  }, [map, onLayerChange]);
+  
+  return null;
+}
 
 // Componente para ajustar o zoom do mapa baseado nos marcadores
 function MapBounds({ enterprises }: { enterprises: Enterprise[] }) {
@@ -81,6 +113,7 @@ interface EnterpriseMapProps {
 export default function EnterpriseMap({ enterprises, onEnterpriseClick }: EnterpriseMapProps) {
   const [mapCenter, setMapCenter] = useState<[number, number]>([-23.5505, -46.6333]); // São Paulo como centro padrão
   const [loading, setLoading] = useState(true);
+  const [activeLayer, setActiveLayer] = useState<string>('Mapa Padrão');
 
   useEffect(() => {
     if (enterprises.length > 0) {
@@ -106,17 +139,57 @@ export default function EnterpriseMap({ enterprises, onEnterpriseClick }: Enterp
   }
 
   return (
-    <div className="w-full h-96 rounded-lg overflow-hidden shadow-lg">
+    <div className="w-full h-96 rounded-lg overflow-hidden shadow-lg relative">
+      {/* Indicador de camada ativa */}
+      <div className="absolute top-2 left-2 z-[1000] bg-white/90 backdrop-blur-sm rounded-lg px-3 py-2 shadow-lg border">
+        <div className="flex items-center space-x-2">
+          <Layers className="w-4 h-4 text-gray-600" />
+          <span className="text-sm font-medium text-gray-700">{activeLayer}</span>
+        </div>
+      </div>
+      
       <MapContainer
         center={mapCenter}
         zoom={10}
         style={{ height: '100%', width: '100%' }}
         className="z-0"
       >
-        <TileLayer
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-        />
+        <LayersControl position="topright">
+          {/* Camada Padrão - OpenStreetMap */}
+          <LayersControl.BaseLayer checked name="Mapa Padrão">
+            <TileLayer
+              attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+              url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+            />
+          </LayersControl.BaseLayer>
+          
+          {/* Camada de Satélite - Google */}
+          <LayersControl.BaseLayer name="Satélite">
+            <TileLayer
+              attribution='&copy; <a href="https://www.google.com/maps">Google Maps</a>'
+              url="https://mt1.google.com/vt/lyrs=s&x={x}&y={y}&z={z}"
+            />
+          </LayersControl.BaseLayer>
+          
+          {/* Camada Híbrida - Google */}
+          <LayersControl.BaseLayer name="Híbrido">
+            <TileLayer
+              attribution='&copy; <a href="https://www.google.com/maps">Google Maps</a>'
+              url="https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}"
+            />
+          </LayersControl.BaseLayer>
+          
+          {/* Camada Terreno - Google */}
+          <LayersControl.BaseLayer name="Terreno">
+            <TileLayer
+              attribution='&copy; <a href="https://www.google.com/maps">Google Maps</a>'
+              url="https://mt1.google.com/vt/lyrs=p&x={x}&y={y}&z={z}"
+            />
+          </LayersControl.BaseLayer>
+        </LayersControl>
+        
+        {/* Detector de mudança de camada */}
+        <LayerChangeDetector onLayerChange={setActiveLayer} />
         
         {/* Ajustar bounds baseado nos marcadores */}
         <MapBounds enterprises={enterprises} />
