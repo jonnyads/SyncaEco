@@ -7,9 +7,10 @@ interface ModalProps {
   title: string;
   children: React.ReactNode;
   size?: 'sm' | 'md' | 'lg' | 'xl';
+  footer?: React.ReactNode;
 }
 
-export default function Modal({ isOpen, onClose, title, children, size = 'md' }: ModalProps) {
+export default function Modal({ isOpen, onClose, title, children, size = 'md', footer }: ModalProps) {
   const modalRef = useRef<HTMLDivElement>(null);
   
   // Fechar modal ao pressionar ESC
@@ -48,12 +49,12 @@ export default function Modal({ isOpen, onClose, title, children, size = 'md' }:
   
   return (
     <div 
-      className="fixed inset-0 z-50 flex items-start justify-center bg-black bg-opacity-50 animate-fadeIn py-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50 animate-fadeIn p-4"
       onClick={handleOutsideClick}
     >
       <div 
         ref={modalRef}
-        className={`bg-white rounded-lg shadow-xl w-full ${sizeClasses[size]} mx-4 animate-slideDown max-h-[calc(100vh-2rem)] flex flex-col`}
+        className={`bg-white rounded-lg shadow-xl w-full ${sizeClasses[size]} animate-slideDown max-h-[90vh] flex flex-col`}
         onClick={e => e.stopPropagation()}
       >
         {/* Cabeçalho */}
@@ -68,9 +69,16 @@ export default function Modal({ isOpen, onClose, title, children, size = 'md' }:
         </div>
         
         {/* Conteúdo */}
-        <div className="px-6 py-4 overflow-y-auto flex-1">
+        <div className="px-6 py-4 overflow-y-auto flex-1 min-h-0">
           {children}
         </div>
+        
+        {/* Rodapé com botões fixos */}
+        {footer && (
+          <div className="flex-shrink-0 px-6 py-4 border-t border-gray-200 bg-gray-50 rounded-b-lg">
+            {footer}
+          </div>
+        )}
       </div>
     </div>
   );
