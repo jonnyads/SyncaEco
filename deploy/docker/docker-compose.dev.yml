@@ -1,0 +1,50 @@
+version: '3.8'
+
+services:
+  # Banco de dados PostgreSQL para desenvolvimento
+  database:
+    image: postgres:15-alpine
+    container_name: syncaeco_db_dev
+    environment:
+      POSTGRES_DB: ecomanager_dev
+      POSTGRES_USER: ecomanager
+      POSTGRES_PASSWORD: dev123
+    volumes:
+      - postgres_dev_data:/var/lib/postgresql/data
+      - ./scripts/init-database.sql:/docker-entrypoint-initdb.d/init-database.sql
+    ports:
+      - "5432:5432"
+    restart: unless-stopped
+    networks:
+      - syncaeco_dev_network
+
+  # Backend FastAPI para desenvolvimento
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+    container_name: syncaeco_backend_dev
+    environment:
+      - DATABASE_URL=postgresql://ecomanager:dev123@database:5432/ecomanager_dev
+      - SECRET_KEY=chave-secreta-desenvolvimento
+      - ENVIRONMENT=development
+      - CORS_ORIGINS=["http://localhost:5173", "http://localhost:3000"]
+    ports:
+      - "8000:8000"
+    depends_on:
+      - database
+    restart: unless-stopped
+    networks:
+      - syncaeco_dev_network
+    volumes:
+      - ./backend:/app
+    command: >
+      sh -c "alembic upgrade head && 
+             uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload"
+
+volumes:
+  postgres_dev_data:
+
+networks:
+  syncaeco_dev_network:
+    driver: bridge
