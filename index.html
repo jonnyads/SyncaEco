@@ -216,8 +216,8 @@ async function carregarAvatar() {
 }
 
 // ---------- Fila: junta frases curtas e já traduz a próxima enquanto o avatar sinaliza ----------
-const LOTE = 14;        // máximo de palavras por vez no avatar
-const ATRASO_MAX = 30;  // acima disso, pula o trecho mais antigo para voltar ao vivo
+const LOTE = 20;        // máximo de palavras por vez no avatar
+const ATRASO_MAX = 40;  // acima disso, pula o trecho mais antigo para voltar ao vivo
 let fila = [], sinalizando = false, velocidadeBase = null;
 const contar = t => t.split(/\s+/).filter(Boolean).length;
 const naFila = () => fila.reduce((n, i) => n + contar(i.texto), 0);
@@ -296,8 +296,22 @@ async function processarFila() {
 }
 
 // ---------- Microfone ----------
-const TRECHO = 6;   // palavras por trecho em fala contínua
-const PAUSA = 700;  // ms sem palavra nova para enviar o que já ouviu
+const FRASE_MAX = 14;     // em fala sem pausa, corta a frase por aqui
+const PAUSA = 1500;       // ms sem palavra nova: a frase terminou
+const PAUSA_CURTA = 2800; // com menos de 4 palavras, espera mais para não soltar palavra isolada
+const PAUSA_FINAL = 500;  // o reconhecimento avisou que a frase terminou
+// Palavras que costumam abrir uma nova parte da frase: bom lugar para cortar.
+const LIGACAO = new Set("e mas que porque quando se então para pra como onde enquanto ou pois".split(" "));
+let frase = [], relogio = 0; // palavras já confirmadas, esperando a frase fechar
+
+function fecharFrase() {
+  clearTimeout(relogio);
+  if (frase.length) { const t = frase.join(" "); frase = []; adicionar(t); }
+}
+function ondeCortar(w) {
+  for (let i = w.length - 1; i >= 7; i--) if (LIGACAO.has(w[i].toLowerCase())) return i;
+  return w.length;
+}
 let ouvindo = false, rec = null, tela = null;
 const parcial = document.createElement("div");
 parcial.id = "parcial"; $("falas").appendChild(parcial);
@@ -308,33 +322,41 @@ function iniciarSessao() {
   rec.interimResults = true;
   // No Android o modo contínuo repete frases; lá abrimos uma sessão nova a cada frase.
   rec.continuous = !/Android/i.test(navigator.userAgent);
-  // Não espera a pausa: envia o trecho assim que junta palavras ou a fala para um instante.
-  const enviadas = {}, fechados = new Set(), textos = {};
-  let relogio = 0;
-  const enviar = (i, ate) => {
-    const w = textos[i] || [], de = enviadas[i] || 0;
-    if (ate > de) { enviadas[i] = ate; adicionar(w.slice(de, ate).join(" ")); }
+  const usadas = {}, fechados = new Set(), textos = {};
+  // Passa para a frase as palavras do resultado i, até a posição "ate".
+  const confirmar = (i, ate) => {
+    const de = usadas[i] || 0;
+    if (ate > de) { usadas[i] = ate; frase.push(...textos[i].slice(de, ate)); }
   };
-  const enviarResto = () => {
-    clearTimeout(relogio);
-    for (const i in textos) if (!fechados.has(+i)) enviar(i, textos[i].length);
-    parcial.textContent = "";
+  const confirmarTudo = () => { for (const i in textos) if (!fechados.has(+i)) confirmar(i, textos[i].length); };
+  const mostrar = () => {
+    const abertas = Object.keys(textos).filter(i => !fechados.has(+i)).flatMap(i => textos[i].slice(usadas[i] || 0));
+    parcial.textContent = [...frase, ...abertas].join(" ");
+    $("falas").scrollTop = $("falas").scrollHeight;
+    return frase.length + abertas.length;
   };
   rec.onresult = ev => {
-    let previa = "", mudou = false;
+    let mudou = false, terminou = false;
     for (let i = ev.resultIndex; i < ev.results.length; i++) {
       if (fechados.has(i)) continue;
       const w = ev.results[i][0].transcript.trim().split(/\s+/).filter(Boolean);
       mudou ||= w.join(" ") !== (textos[i] || []).join(" ");
       textos[i] = w;
-      if (ev.results[i].isFinal) { enviar(i, w.length); fechados.add(i); continue; }
-      // As 2 últimas palavras ainda costumam mudar, então ficam para o próximo trecho.
-      if (w.length - (enviadas[i] || 0) >= TRECHO + 2) enviar(i, w.length - 2);
-      previa += " " + w.slice(enviadas[i] || 0).join(" ");
+      if (ev.results[i].isFinal) { confirmar(i, w.length); fechados.add(i); mudou = terminou = true; }
+      // Fala sem pausa: confirma o que já está firme (as 3 últimas palavras ainda podem mudar).
+      else if (frase.length + w.length - (usadas[i] || 0) >= FRASE_MAX + 3) confirmar(i, w.length - 3);
     }
-    parcial.textContent = previa.trim();
-    $("falas").scrollTop = $("falas").scrollHeight;
-    if (mudou) { clearTimeout(relogio); relogio = setTimeout(enviarResto, PAUSA); }
+    if (frase.length >= FRASE_MAX) {
+      const resto = frase.splice(ondeCortar(frase));
+      fecharFrase();
+      frase = resto;
+    }
+    const total = mostrar();
+    if (mudou) {
+      clearTimeout(relogio);
+      relogio = setTimeout(() => { confirmarTudo(); fecharFrase(); mostrar(); },
+        total < 4 ? PAUSA_CURTA : terminou ? PAUSA_FINAL : PAUSA);
+    }
   };
   rec.onerror = ev => {
     if (ev.error === "no-speech" || ev.error === "aborted") return;
@@ -349,7 +371,9 @@ function iniciarSessao() {
     status(msgs[ev.error] || "Erro no microfone: " + ev.error, true);
   };
   rec.onend = () => {
-    enviarResto();
+    // A sessão pode cair no meio da frase: guarda o que ouviu e continua na próxima.
+    confirmarTudo(); mostrar();
+    if (!ouvindo) { fecharFrase(); mostrar(); }
     if (ouvindo) setTimeout(() => ouvindo && iniciarSessao(), 60);
   };
   try { rec.start(); } catch (e) { parar(); status("Não consegui abrir o microfone.", true); }
