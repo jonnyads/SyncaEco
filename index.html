@@ -17,6 +17,7 @@ body{background:var(--fundo);color:var(--tinta);font:17px/1.45 system-ui,-apple-
 #falas button{all:unset;cursor:pointer;color:var(--suave);display:block;width:100%}
 #falas button:focus-visible{outline:3px solid var(--acao);border-radius:4px}
 #falas .atual{color:var(--tinta);font-weight:650}
+#falas .pulada{text-decoration:line-through;opacity:.6}
 #parcial{color:var(--suave);font-style:italic}
 #status{font-size:15px;color:var(--suave);min-height:22px;margin:8px 0}
 #status.erro{color:#a3261b;font-weight:600}
@@ -214,48 +215,89 @@ async function carregarAvatar() {
   document.body.appendChild(s);
 }
 
-// ---------- Fila: uma frase por vez, sem cortar o avatar ----------
-let fila = [], sinalizando = false;
+// ---------- Fila: junta frases curtas e já traduz a próxima enquanto o avatar sinaliza ----------
+const LOTE = 14;        // máximo de palavras por vez no avatar
+const ATRASO_MAX = 30;  // acima disso, pula o trecho mais antigo para voltar ao vivo
+let fila = [], sinalizando = false, velocidadeBase = null;
+const contar = t => t.split(/\s+/).filter(Boolean).length;
+const naFila = () => fila.reduce((n, i) => n + contar(i.texto), 0);
 
 function adicionar(texto) {
   texto = texto.trim();
   if (!texto) return;
   const p = document.createElement("p"), b = document.createElement("button");
   b.type = "button"; b.textContent = texto; b.title = "Repetir em Libras";
-  b.acao = () => enfileirar({ texto, el: b });
+  b.acao = () => { b.classList.remove("pulada"); fila.push({ texto, el: b, manual: true }); processarFila(); };
   p.appendChild(b); $("falas").insertBefore(p, $("parcial"));
   while ($("falas").querySelectorAll("p").length > 30) $("falas").querySelector("p").remove();
   $("falas").scrollTop = $("falas").scrollHeight;
-  enfileirar({ texto, el: b });
+  fila.push({ texto, el: b }); processarFila();
 }
-function enfileirar(item) { fila.push(item); processarFila(); }
+
+function tirarLote() {
+  // Muito atrasado (música, fala rápida): pula o mais antigo, que fica riscado na tela.
+  if (naFila() > ATRASO_MAX) {
+    for (let i = 0; i < fila.length - 1 && naFila() > LOTE + 6;) {
+      if (fila[i].manual) i++;
+      else fila.splice(i, 1)[0].el.classList.add("pulada");
+    }
+  }
+  const lote = [fila.shift()];
+  let n = contar(lote[0].texto);
+  while (fila.length && n + contar(fila[0].texto) <= LOTE) { n += contar(fila[0].texto); lote.push(fila.shift()); }
+  return lote;
+}
+
+async function traduzir(lote) {
+  const texto = lote.map(i => i.texto).join(" ");
+  let glosa;
+  try { glosa = await Promise.race([window.vlibras.translate(texto), espera(5000)]); } catch (e) {}
+  return { lote, glosa: glosa || texto.toUpperCase() };
+}
+
+function ajustarVelocidade() {
+  // Acelera o avatar só enquanto houver atraso.
+  const n = naFila(), v = window.vlibras;
+  if (velocidadeBase === null) velocidadeBase = v.speed || 1;
+  const alvo = Math.max(velocidadeBase, n > 16 ? 2 : n > 6 ? 1.5 : velocidadeBase);
+  if (v.speed !== alvo) v.setSpeed?.(alvo);
+}
 
 async function processarFila() {
   if (!pronto || sinalizando) return;
   sinalizando = true;
-  while (fila.length) {
-    const { texto, el } = fila.shift();
+  let proximo = null;
+  while (proximo || fila.length) {
+    if (!proximo) { status("Traduzindo…"); proximo = traduzir(tirarLote()); }
+    const { lote, glosa } = await proximo;
+    proximo = null;
     document.querySelectorAll("#falas .atual").forEach(e => e.classList.remove("atual"));
-    el.classList.add("atual");
-    status("Traduzindo…");
+    lote.forEach(i => i.el.classList.add("atual"));
     try {
       window.VLibrasWidget.open(); // reabre se a pessoa fechou o painel
-      await window.vlibras.translateAndPlay(texto);
-      let limite = Date.now() + 10000;
-      while (window.vlibras.status !== "playing" && Date.now() < limite) await espera(100);
-      status(fila.length ? `Sinalizando… (${fila.length} na fila)` : "Sinalizando…");
-      limite = Date.now() + 90000;
-      while (window.vlibras.status !== "idle" && Date.now() < limite) await espera(150);
+      ajustarVelocidade();
+      window.vlibras.play(glosa);
+      status("Sinalizando…");
+      let limite = Date.now() + 8000;
+      while (window.vlibras.status !== "playing" && Date.now() < limite) await espera(40);
+      limite = Date.now() + 60000;
+      while (window.vlibras.status !== "idle" && Date.now() < limite) {
+        if (!proximo && fila.length) proximo = traduzir(tirarLote());
+        await espera(60);
+      }
     } catch (e) {
-      status("Não consegui traduzir essa frase. Toque nela para tentar de novo.", true);
-      await espera(2000);
+      status("Não consegui sinalizar essa frase. Toque nela para tentar de novo.", true);
+      await espera(1500);
     }
   }
+  if (velocidadeBase !== null) { window.vlibras.setSpeed?.(velocidadeBase); velocidadeBase = null; }
   sinalizando = false;
   if (!$("status").classList.contains("erro")) status(ouvindo ? "Ouvindo…" : "Pronto. Toque em Falar.");
 }
 
 // ---------- Microfone ----------
+const TRECHO = 6;   // palavras por trecho em fala contínua
+const PAUSA = 700;  // ms sem palavra nova para enviar o que já ouviu
 let ouvindo = false, rec = null, tela = null;
 const parcial = document.createElement("div");
 parcial.id = "parcial"; $("falas").appendChild(parcial);
@@ -266,16 +308,33 @@ function iniciarSessao() {
   rec.interimResults = true;
   // No Android o modo contínuo repete frases; lá abrimos uma sessão nova a cada frase.
   rec.continuous = !/Android/i.test(navigator.userAgent);
-  const usados = new Set();
+  // Não espera a pausa: envia o trecho assim que junta palavras ou a fala para um instante.
+  const enviadas = {}, fechados = new Set(), textos = {};
+  let relogio = 0;
+  const enviar = (i, ate) => {
+    const w = textos[i] || [], de = enviadas[i] || 0;
+    if (ate > de) { enviadas[i] = ate; adicionar(w.slice(de, ate).join(" ")); }
+  };
+  const enviarResto = () => {
+    clearTimeout(relogio);
+    for (const i in textos) if (!fechados.has(+i)) enviar(i, textos[i].length);
+    parcial.textContent = "";
+  };
   rec.onresult = ev => {
-    let previa = "";
+    let previa = "", mudou = false;
     for (let i = ev.resultIndex; i < ev.results.length; i++) {
-      const t = ev.results[i][0].transcript;
-      if (!ev.results[i].isFinal) previa += t;
-      else if (!usados.has(i)) { usados.add(i); adicionar(t); }
+      if (fechados.has(i)) continue;
+      const w = ev.results[i][0].transcript.trim().split(/\s+/).filter(Boolean);
+      mudou ||= w.join(" ") !== (textos[i] || []).join(" ");
+      textos[i] = w;
+      if (ev.results[i].isFinal) { enviar(i, w.length); fechados.add(i); continue; }
+      // As 2 últimas palavras ainda costumam mudar, então ficam para o próximo trecho.
+      if (w.length - (enviadas[i] || 0) >= TRECHO + 2) enviar(i, w.length - 2);
+      previa += " " + w.slice(enviadas[i] || 0).join(" ");
     }
-    parcial.textContent = previa;
+    parcial.textContent = previa.trim();
     $("falas").scrollTop = $("falas").scrollHeight;
+    if (mudou) { clearTimeout(relogio); relogio = setTimeout(enviarResto, PAUSA); }
   };
   rec.onerror = ev => {
     if (ev.error === "no-speech" || ev.error === "aborted") return;
@@ -290,8 +349,8 @@ function iniciarSessao() {
     status(msgs[ev.error] || "Erro no microfone: " + ev.error, true);
   };
   rec.onend = () => {
-    parcial.textContent = "";
-    if (ouvindo) setTimeout(() => ouvindo && iniciarSessao(), 250);
+    enviarResto();
+    if (ouvindo) setTimeout(() => ouvindo && iniciarSessao(), 60);
   };
   try { rec.start(); } catch (e) { parar(); status("Não consegui abrir o microfone.", true); }
 }
