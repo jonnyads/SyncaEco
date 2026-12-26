@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f3d3e">
+<title>Voz em Libras</title>
+<style>
+:root{--fundo:#0f3d3e;--palco:#17504f;--papel:#fbf7ee;--tinta:#14302f;--suave:#5b6f6c;--acao:#f2a33a;--linha:#ddd5c3}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--fundo);color:var(--tinta);font:17px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;display:flex;flex-direction:column;height:100dvh;overflow:hidden}
+#palco{flex:1 1 auto;min-height:220px;margin:10px;border-radius:18px;background:var(--palco);color:#e9f2ee;display:grid;place-items:center;text-align:center;padding:24px}
+#painel{flex:none;background:var(--papel);border-radius:22px 22px 0 0;padding:14px 16px calc(14px + env(safe-area-inset-bottom));width:100%;max-width:640px;margin:0 auto}
+#falas{height:108px;overflow-y:auto;font-size:21px;line-height:1.35;overflow-wrap:anywhere}
+#falas p{margin:0 0 6px}
+#falas button{all:unset;cursor:pointer;color:var(--suave);display:block;width:100%}
+#falas button:focus-visible{outline:3px solid var(--acao);border-radius:4px}
+#falas .atual{color:var(--tinta);font-weight:650}
+#parcial{color:var(--suave);font-style:italic}
+#status{font-size:15px;color:var(--suave);min-height:22px;margin:8px 0}
+#status.erro{color:#a3261b;font-weight:600}
+#mic{width:100%;min-height:60px;border:0;border-radius:16px;background:var(--acao);color:#2a1b02;font-family:inherit;font-weight:700;font-size:20px;cursor:pointer}
+#mic[aria-pressed=true]{background:#a3261b;color:#fff}
+#mic:disabled{opacity:.5;cursor:default}
+form{display:flex;gap:8px;margin-top:10px}
+input{flex:1;min-width:0;min-height:48px;border:1.5px solid var(--linha);border-radius:12px;padding:0 14px;font:inherit;background:#fff;color:inherit}
+form button{min-height:48px;border:0;border-radius:12px;padding:0 16px;background:var(--fundo);color:#fff;font-family:inherit;font-weight:600;font-size:16px;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid #2f7f7b;outline-offset:2px}
+small{display:block;margin-top:10px;font-size:13px;line-height:1.35;color:var(--suave)}
+dialog{border:0;border-radius:22px;padding:22px 20px;width:min(92vw,420px);max-height:90dvh;overflow:auto;background:var(--papel);color:var(--tinta)}
+dialog::backdrop{background:rgba(6,28,28,.72)}
+dialog h2{margin:0 0 8px;font-size:23px;line-height:1.2}
+dialog p{margin:0 0 14px}
+dialog ol{margin:0 0 14px;padding-left:22px}
+dialog li{margin-bottom:6px}
+dialog dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0 0 16px;padding:12px 0;border-top:1.5px solid var(--linha);border-bottom:1.5px solid var(--linha);font-size:16px}
+dialog dt{color:var(--suave)}
+dialog dd{margin:0;font-weight:600;text-align:right}
+dialog dd.ruim{color:#a3261b}
+dialog dd.bom{color:#17694b}
+dialog button{width:100%;min-height:54px;border:0;border-radius:14px;font-family:inherit;font-size:18px;font-weight:700;cursor:pointer;background:var(--acao);color:#2a1b02}
+dialog button.leve{background:none;color:var(--tinta);font-weight:600;font-size:16px;min-height:46px;margin-top:6px}
+dialog [hidden]{display:none}
+</style>
+</head>
+<body>
+<main id="palco"><div id="aviso">Carregando o avatar… na primeira vez são cerca de 20 MB.</div></main>
+<section id="painel">
+  <div id="falas" aria-live="polite"></div>
+  <div id="status" role="status">Preparando…</div>
+  <button id="mic" type="button" aria-pressed="false">Falar</button>
+  <form id="digitar">
+    <input id="texto" aria-label="Texto para traduzir" placeholder="Ou digite aqui" autocomplete="off" maxlength="500">
+    <button>Traduzir</button>
+  </form>
+  <small>Tradução automática, pode errar. Não use no lugar de intérprete em saúde, justiça ou emergência. A voz é processada pelo serviço do navegador, e o texto, pelo VLibras.</small>
+  <dialog id="modal" aria-labelledby="mTitulo">
+    <h2 id="mTitulo"></h2>
+    <p id="mTexto"></p>
+    <ol id="mPassos" hidden></ol>
+    <dl>
+      <dt>Endereço</dt><dd id="cEnd"></dd>
+      <dt>Microfone</dt><dd id="cMic"></dd>
+      <dt>Avatar</dt><dd id="cAva"></dd>
+    </dl>
+    <button id="mPermitir" type="button">Permitir microfone</button>
+    <button id="mRecarregar" type="button" hidden>Tentar de novo</button>
+    <button id="mFechar" type="button" class="leve">Continuar só digitando</button>
+  </dialog>
+</section>
+
+<script>
+// ---------- Configuração ----------
+const VLIBRAS = "https://vlibras.gov.br/app";
+const AVATAR = "icaro"; // "icaro", "hosana" ou "guga"
+
+const $ = id => document.getElementById(id);
+const espera = ms => new Promise(r => setTimeout(r, ms));
+function status(msg, erro = false) { $("status").textContent = msg; $("status").className = erro ? "erro" : ""; }
+
+// O VLibras captura todo toque na página para traduzir o texto tocado, o que
+// travaria os botões. Aqui o painel trata os próprios toques antes dele.
+for (const tipo of ["click", "mouseover"]) addEventListener(tipo, e => {
+  if (!e.target.closest?.("#painel")) return;
+  e.stopImmediatePropagation();
+  if (tipo === "click") e.target.closest("button")?.acao?.();
+}, true);
+
+// ---------- Modal de permissão ----------
+const Rec = window.SpeechRecognition || window.webkitSpeechRecognition;
+const emPrevia = window.top !== window || !isSecureContext || !/^https?:$/.test(location.protocol);
+let mic = "pedir";       // pedir | liberado | negado | ausente
+let avatar = "carregando"; // carregando | pronto | falhou
+
+function marca(id, texto, tipo) { $(id).textContent = texto; $(id).className = tipo || ""; }
+
+function desenharModal() {
+  marca("cEnd", emPrevia ? "Bloqueia o app" : "Seguro", emPrevia ? "ruim" : "bom");
+  marca("cMic", ...(emPrevia ? ["Bloqueado aqui", "ruim"] : !Rec ? ["Navegador sem suporte", "ruim"] :
+    { pedir: ["Aguardando permissão"], liberado: ["Liberado", "bom"], negado: ["Bloqueado", "ruim"], ausente: ["Não encontrado", "ruim"] }[mic]));
+  marca("cAva", ...{ carregando: ["Carregando…"], pronto: ["Pronto", "bom"], falhou: ["Não carregou", "ruim"] }[avatar]);
+
+  let titulo, texto, passos = [], permitir = false;
+  const ios = /iPhone|iPad/i.test(navigator.userAgent);
+  if (emPrevia) {
+    titulo = "Abra o app pelo link";
+    texto = "Você está vendo uma prévia ou o arquivo direto. Aqui o celular não deixa usar o microfone, e o avatar também pode ser bloqueado.";
+    passos = ["Publique o arquivo index.html em um site com https.", "Abra o link no " + (ios ? "Safari" : "Chrome") + ".", "Toque em Permitir microfone."];
+  } else if (!Rec) {
+    titulo = "Troque de navegador";
+    texto = "Este navegador não reconhece voz. Copie o endereço e abra no " + (ios ? "Safari" : "Chrome") + ".";
+  } else if (mic === "negado") {
+    titulo = "O microfone está bloqueado";
+    texto = "O navegador guardou um “não” e talvez não pergunte de novo. Para liberar:";
+    passos = ios
+      ? ["Toque no ícone ao lado do endereço, no Safari.", "Abra os ajustes do site e mude Microfone para Permitir.", "Volte aqui e toque em Tentar de novo."]
+      : ["Toque no ícone à esquerda do endereço.", "Abra Permissões e ligue o Microfone.", "Se não aparecer, libere o microfone do navegador nas configurações do celular.", "Volte aqui e toque em Tentar de novo."];
+  } else if (mic === "ausente") {
+    titulo = "Não consegui abrir o microfone";
+    texto = "Feche outros apps que possam estar usando o microfone e tente de novo.";
+    permitir = true;
+  } else if (mic === "liberado") {
+    const falhou = avatar === "falhou";
+    titulo = falhou ? "O avatar não carregou" : "Tudo certo";
+    texto = falhou ? "O microfone está liberado, mas não consegui abrir o VLibras. Confira a internet, desligue bloqueadores de anúncio e tente de novo." : "Pode fechar e tocar em Falar.";
+  } else {
+    titulo = "Posso usar o microfone?";
+    texto = "O app ouve o que você fala e mostra em Libras. Toque no botão e escolha Permitir na pergunta do celular.";
+    permitir = true;
+  }
+  $("mTitulo").textContent = titulo; $("mTexto").textContent = texto;
+  $("mPassos").replaceChildren(...passos.map(t => Object.assign(document.createElement("li"), { textContent: t })));
+  $("mPassos").hidden = !passos.length;
+  $("mPermitir").hidden = !permitir;
+  $("mRecarregar").hidden = emPrevia || permitir || !(mic === "negado" || avatar === "falhou");
+  $("mFechar").textContent = mic === "liberado" ? "Fechar" : "Continuar só digitando";
+}
+function abrirModal() { desenharModal(); if (!$("modal").open) $("modal").showModal(); }
+
+$("mPermitir").acao = async () => {
+  $("mPermitir").disabled = true;
+  try {
+    // É esta chamada que faz o celular mostrar a pergunta de permissão.
+    const fluxo = await navigator.mediaDevices.getUserMedia({ audio: true });
+    fluxo.getTracks().forEach(t => t.stop());
+    mic = "liberado";
+  } catch (e) {
+    mic = /NotAllowed|Security/.test(e.name) ? "negado" : "ausente";
+  }
+  $("mPermitir").disabled = false;
+  if (mic === "liberado" && avatar !== "falhou") {
+    $("modal").close();
+    status(pronto ? "Microfone liberado. Toque em Falar." : "Microfone liberado. O avatar ainda está carregando.");
+  } else desenharModal();
+};
+$("mRecarregar").acao = () => location.reload();
+$("mFechar").acao = () => $("modal").close();
+
+async function verificarMicrofone() {
+  try {
+    const p = await navigator.permissions.query({ name: "microphone" });
+    const ler = () => { mic = { granted: "liberado", denied: "negado", prompt: "pedir" }[p.state]; if ($("modal").open) desenharModal(); };
+    ler(); p.onchange = ler;
+  } catch (e) { /* alguns navegadores não informam; o modal pergunta */ }
+  if (emPrevia || !Rec || mic !== "liberado") abrirModal();
+}
+
+// ---------- Avatar (VLibras) ----------
+let pronto = false;
+
+function encaixarAvatar() {
+  // Encaixa o painel do VLibras dentro do palco, em vez de deixá-lo flutuando.
+  const raiz = document.getElementById("vlibras-app-root")?.shadowRoot;
+  if (!raiz) return;
+  const r = $("palco").getBoundingClientRect();
+  const largura = Math.min(r.width, 480);
+  let css = raiz.getElementById("encaixe");
+  if (!css) { css = document.createElement("style"); css.id = "encaixe"; raiz.appendChild(css); }
+  const medidas = `--widget-width:${largura}px!important;--player-height:${r.height - 52}px!important`;
+  css.textContent = `#vlibras-app{top:${r.top}px!important;left:${r.left + (r.width - largura) / 2}px!important;right:auto!important;
+    transform:none!important;translate:none!important;animation:none!important;${medidas}}
+    #vlibras-app-panel{${medidas}}`;
+}
+addEventListener("resize", encaixarAvatar);
+
+async function carregarAvatar() {
+  const falhou = () => {
+    $("aviso").textContent = "Não consegui carregar o avatar. Confira a internet e recarregue a página.";
+    status("Avatar indisponível", true);
+    avatar = "falhou"; abrirModal();
+  };
+  const s = document.createElement("script");
+  s.src = VLIBRAS + "/vlibras-plugin.js";
+  s.onerror = falhou;
+  s.onload = async () => {
+    new window.VLibras.Widget({ rootPath: VLIBRAS, avatar: AVATAR, position: "R" });
+    for (let i = 0; i < 100 && !window.VLibrasWidget?.open; i++) await espera(50);
+    if (!window.VLibrasWidget?.open) return falhou();
+    window.VLibrasWidget.open();
+    for (let i = 0; i < 600; i++) {
+      encaixarAvatar();
+      if (window.vlibras?.translateAndPlay) {
+        pronto = true; avatar = "pronto";
+        if ($("modal").open) desenharModal();
+        status(ouvindo ? "Ouvindo…" : "Pronto. Toque em Falar.");
+        processarFila();
+        return;
+      }
+      await espera(200);
+    }
+    falhou();
+  };
+  document.body.appendChild(s);
+}
+
+// ---------- Fila: uma frase por vez, sem cortar o avatar ----------
+let fila = [], sinalizando = false;
+
+function adicionar(texto) {
+  texto = texto.trim();
+  if (!texto) return;
+  const p = document.createElement("p"), b = document.createElement("button");
+  b.type = "button"; b.textContent = texto; b.title = "Repetir em Libras";
+  b.acao = () => enfileirar({ texto, el: b });
+  p.appendChild(b); $("falas").insertBefore(p, $("parcial"));
+  while ($("falas").querySelectorAll("p").length > 30) $("falas").querySelector("p").remove();
+  $("falas").scrollTop = $("falas").scrollHeight;
+  enfileirar({ texto, el: b });
+}
+function enfileirar(item) { fila.push(item); processarFila(); }
+
+async function processarFila() {
+  if (!pronto || sinalizando) return;
+  sinalizando = true;
+  while (fila.length) {
+    const { texto, el } = fila.shift();
+    document.querySelectorAll("#falas .atual").forEach(e => e.classList.remove("atual"));
+    el.classList.add("atual");
+    status("Traduzindo…");
+    try {
+      window.VLibrasWidget.open(); // reabre se a pessoa fechou o painel
+      await window.vlibras.translateAndPlay(texto);
+      let limite = Date.now() + 10000;
+      while (window.vlibras.status !== "playing" && Date.now() < limite) await espera(100);
+      status(fila.length ? `Sinalizando… (${fila.length} na fila)` : "Sinalizando…");
+      limite = Date.now() + 90000;
+      while (window.vlibras.status !== "idle" && Date.now() < limite) await espera(150);
+    } catch (e) {
+      status("Não consegui traduzir essa frase. Toque nela para tentar de novo.", true);
+      await espera(2000);
+    }
+  }
+  sinalizando = false;
+  if (!$("status").classList.contains("erro")) status(ouvindo ? "Ouvindo…" : "Pronto. Toque em Falar.");
+}
+
+// ---------- Microfone ----------
+let ouvindo = false, rec = null, tela = null;
+const parcial = document.createElement("div");
+parcial.id = "parcial"; $("falas").appendChild(parcial);
+
+function iniciarSessao() {
+  rec = new Rec();
+  rec.lang = "pt-BR";
+  rec.interimResults = true;
+  // No Android o modo contínuo repete frases; lá abrimos uma sessão nova a cada frase.
+  rec.continuous = !/Android/i.test(navigator.userAgent);
+  const usados = new Set();
+  rec.onresult = ev => {
+    let previa = "";
+    for (let i = ev.resultIndex; i < ev.results.length; i++) {
+      const t = ev.results[i][0].transcript;
+      if (!ev.results[i].isFinal) previa += t;
+      else if (!usados.has(i)) { usados.add(i); adicionar(t); }
+    }
+    parcial.textContent = previa;
+    $("falas").scrollTop = $("falas").scrollHeight;
+  };
+  rec.onerror = ev => {
+    if (ev.error === "no-speech" || ev.error === "aborted") return;
+    const msgs = {
+      "not-allowed": "Microfone bloqueado. Libere nas permissões do navegador.",
+      "service-not-allowed": "O navegador não liberou o reconhecimento de voz.",
+      "audio-capture": "Nenhum microfone encontrado.",
+      "network": "Sem conexão com o serviço de voz."
+    };
+    parar();
+    if (ev.error === "not-allowed") { mic = "negado"; abrirModal(); }
+    status(msgs[ev.error] || "Erro no microfone: " + ev.error, true);
+  };
+  rec.onend = () => {
+    parcial.textContent = "";
+    if (ouvindo) setTimeout(() => ouvindo && iniciarSessao(), 250);
+  };
+  try { rec.start(); } catch (e) { parar(); status("Não consegui abrir o microfone.", true); }
+}
+function parar() {
+  ouvindo = false;
+  rec?.stop();
+  tela?.release?.().catch(() => {}); tela = null;
+  $("mic").textContent = "Falar"; $("mic").setAttribute("aria-pressed", "false");
+  if (!sinalizando) status("Pronto. Toque em Falar.");
+}
+$("mic").acao = async () => {
+  if (ouvindo) return parar();
+  if (emPrevia || !Rec || mic !== "liberado") return abrirModal();
+  ouvindo = true;
+  $("mic").textContent = "Parar"; $("mic").setAttribute("aria-pressed", "true");
+  status(pronto ? "Ouvindo…" : "Ouvindo… o avatar ainda está carregando.");
+  iniciarSessao();
+  try { tela = await navigator.wakeLock?.request("screen"); } catch (e) {}
+};
+$("digitar").onsubmit = e => { e.preventDefault(); adicionar($("texto").value); $("texto").value = ""; };
+
+verificarMicrofone();
+carregarAvatar();
+</script>
+</body>
+</html>
